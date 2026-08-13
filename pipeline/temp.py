@@ -4,7 +4,7 @@ from pipeline.preprocess import preprocess_for_pixel
 
 def compute_ocean_temperature_index(image_path):
     """
-    Process 3 — Ocean Temperature Index
+    Process 3 - Ocean Temperature Index
 
     Reads one Bay of Bengal satellite image (false color / infrared
     rendering from NASA Worldview) and returns a 0-100 temperature
@@ -12,7 +12,7 @@ def compute_ocean_temperature_index(image_path):
 
     In this infrared rendering ocean appears red:
       R >= 150  (strong red signal)
-      G < 80    (low green — distinguishes ocean from land/cloud)
+      G < 80    (low green - distinguishes ocean from land/cloud)
       B < 30    (near-zero blue)
 
     Higher mean R = warmer ocean surface.

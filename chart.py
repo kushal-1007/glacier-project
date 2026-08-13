@@ -28,8 +28,7 @@ PURPLE = '#bc8cff'
 TEAL   = '#39d353'
 
 
-# ── Step 1 ────────────────────────────────────────────────────────────────────
-
+# Step 1
 def load_all_coverage(image_dir=IMAGE_DIR):
     pattern = os.path.join(image_dir, "gangotri_*.jpg")
     paths   = sorted(glob.glob(pattern))
@@ -50,8 +49,7 @@ def load_all_coverage(image_dir=IMAGE_DIR):
     return rows
 
 
-# ── Step 2 ────────────────────────────────────────────────────────────────────
-
+# Step 2
 def select_one_per_year(rows):
     month_counts   = Counter(r['month'] for r in rows)
     standard_month = month_counts.most_common(1)[0][0]
@@ -80,8 +78,7 @@ def select_one_per_year(rows):
     return primary, standard_month
 
 
-# ── Step 3 ────────────────────────────────────────────────────────────────────
-
+# Step 3
 def compute_yoy(primary):
     diffs = []
     for i in range(1, len(primary)):
@@ -116,8 +113,7 @@ def print_yoy_table(diffs):
               f"  {sign} {d['direction']}{warning}")
 
 
-# ── Shared helpers ────────────────────────────────────────────────────────────
-
+# Shared helpers
 def r_squared(y_actual, y_predicted):
     ss_res = np.sum((np.array(y_actual) - np.array(y_predicted)) ** 2)
     ss_tot = np.sum((np.array(y_actual) - np.mean(y_actual)) ** 2)
@@ -135,8 +131,7 @@ def style_ax(ax, title, xlabel, ylabel):
     ax.grid(True, color=GRID, linestyle='--', alpha=0.6)
 
 
-# ── Coverage panel builders ───────────────────────────────────────────────────
-
+# Coverage panel builders
 def build_panel1(ax, primary):
     years    = [r['year']     for r in primary]
     coverage = [r['coverage'] for r in primary]
@@ -490,7 +485,7 @@ def build_panel6(ax, primary):
     ]
 
 
-# ── Temperature panel builders ────────────────────────────────────────────────
+# Temperature panel builders
 # Same pattern as coverage panels but take temp_results from temp.py.
 # temp_results = list of dicts from compute_ocean_temperature_index()
 
@@ -774,8 +769,7 @@ def build_temp_panel6(ax, temp_results):
     ]
 
 
-# ── Correlation panel ────────────────────────────────────────────────────────
-
+# Correlation panel
 def build_correlation_panel(ax, primary, temp_results):
     """
     Change 1 — Dual-axis line chart: glacier coverage (blue, left axis)
@@ -797,7 +791,7 @@ def build_correlation_panel(ax, primary, temp_results):
     cov_common   = [cov_vals[cov_years.index(y)]  for y in common_years]
     temp_common  = [temp_vals[temp_years.index(y)] for y in common_years]
 
-    # Pearson r on CLEAN years only — anomalous years (SHADOW/BACKUP)
+    # Pearson r on CLEAN years only - anomalous years (SHADOW/BACKUP)
     # have distorted coverage values and would corrupt the correlation.
     clean_indices = [i for i, y in enumerate(common_years)
                      if cov_labels[cov_years.index(y)] == 'CLEAN']
@@ -807,7 +801,7 @@ def build_correlation_panel(ax, primary, temp_results):
 
     ax2 = ax.twinx()
 
-    # Draw coverage line — mark anomalous years as diamonds
+    # Draw coverage line - mark anomalous years as diamonds
     ax.plot(common_years, cov_common, color=BLUE, linewidth=2,
             zorder=2, label='Glacier Coverage (%)')
     for i, (yr, val) in enumerate(zip(common_years, cov_common)):
@@ -927,7 +921,7 @@ def get_temp_panel1_click_data(temp_results):
 
 
 
-# ── Sea level anomaly panel builders ─────────────────────────────────────────
+# Sea level anomaly panel builders
 # Same pattern as temperature panels.
 # sealevel_results = list of dicts from compute_sea_level_anomaly_index()
 
@@ -939,7 +933,7 @@ def _sealevel_years_indices(sealevel_results):
 
 
 def build_sealevel_panel1(ax, sealevel_results):
-    """Panel 1 — SSHA index over time with trend line."""
+    """Panel 1 - SSHA index over time with trend line."""
     years, indices = _sealevel_years_indices(sealevel_results)
 
     ax.plot(years, indices, color=TEAL, linewidth=1.8, alpha=0.8, zorder=2)
@@ -985,7 +979,7 @@ def build_sealevel_panel1(ax, sealevel_results):
 
 
 def build_sealevel_panel2(ax, sealevel_results):
-    """Panel 2 — Year-over-year SSHA change."""
+    """Panel 2 - Year-over-year SSHA change."""
     years, indices = _sealevel_years_indices(sealevel_results)
 
     labels  = [f'{years[i]}→{str(years[i+1])[2:]}' for i in range(len(years)-1)]
@@ -1029,7 +1023,7 @@ def build_sealevel_panel2(ax, sealevel_results):
 
 
 def build_sealevel_panel3(ax, sealevel_results):
-    """Panel 3 — 3-year rolling average SSHA."""
+    """Panel 3 - 3-year rolling average SSHA."""
     years, indices = _sealevel_years_indices(sealevel_results)
 
     ax.plot(years, indices, color=TEAL, linewidth=1.2,
@@ -1074,7 +1068,7 @@ def build_sealevel_panel3(ax, sealevel_results):
 
 
 def build_sealevel_panel4(ax, sealevel_results):
-    """Panel 4 — Linear SSHA projection."""
+    """Panel 4 - Linear SSHA projection."""
     years, indices = _sealevel_years_indices(sealevel_results)
 
     cy   = np.array(years)
@@ -1126,7 +1120,7 @@ def build_sealevel_panel4(ax, sealevel_results):
 
 
 def build_sealevel_panel5(ax, sealevel_results):
-    """Panel 5 — SSHA index distribution histogram."""
+    """Panel 5 - SSHA index distribution histogram."""
     years, indices = _sealevel_years_indices(sealevel_results)
 
     mean_v   = np.mean(indices)
@@ -1169,7 +1163,7 @@ def build_sealevel_panel5(ax, sealevel_results):
 
 
 def build_sealevel_panel6(ax, sealevel_results):
-    """Panel 6 — Cumulative SSHA change since baseline year."""
+    """Panel 6 - Cumulative SSHA change since baseline year."""
     years, indices = _sealevel_years_indices(sealevel_results)
     baseline = indices[0]
     cum_chg  = [round(v - baseline, 4) for v in indices]
@@ -1225,7 +1219,7 @@ def build_triple_correlation_panel(ax, primary, temp_results, sealevel_results):
 
     Returns (r_cov_temp, r_cov_sea, r_temp_sea, table).
     """
-    # ── Gather data ───────────────────────────────────────────────────────────
+    # Gather data
     clean_years = [r['year']     for r in primary if r['label'] == 'CLEAN']
     clean_cov   = [r['coverage'] for r in primary if r['label'] == 'CLEAN']
 
@@ -1240,7 +1234,7 @@ def build_triple_correlation_panel(ax, primary, temp_results, sealevel_results):
     tmp    = np.array([temp_ok[y]                       for y in common])
     sea    = np.array([sea_ok[y]                        for y in common])
 
-    # ── Normalise to 0-1 ─────────────────────────────────────────────────────
+    # Normalise to 0-1
     def norm(arr):
         lo, hi = arr.min(), arr.max()
         return (arr - lo) / (hi - lo) if hi != lo else arr * 0
@@ -1249,13 +1243,13 @@ def build_triple_correlation_panel(ax, primary, temp_results, sealevel_results):
     tmp_n = norm(tmp)
     sea_n = norm(sea)
 
-    # ── Pearson r values (on original data) ───────────────────────────────────
+    # Pearson r values (on original data)
     r_ct = float(np.corrcoef(cov,  tmp)[0, 1])
     r_cs = float(np.corrcoef(cov,  sea)[0, 1])
     r_ts = float(np.corrcoef(tmp,  sea)[0, 1])
 
-    # ── Draw ──────────────────────────────────────────────────────────────────
-    # Legend now shows just the signal names — the r-values are already
+    # Draw
+    # Legend now shows just the signal names - the r-values are already
     # shown clearly in the summary box above the plot, so repeating them
     # here (previously mismatched anyway: coverage's label showed r_cs,
     # temperature's showed r_ct) only added clutter and visual overlap.
@@ -1267,7 +1261,7 @@ def build_triple_correlation_panel(ax, primary, temp_results, sealevel_results):
             markersize=4, zorder=3, label='Sea Level SSHA')
 
     # Per-point value labels only add clarity when there are few enough
-    # points to actually read — past ~8 points (e.g. the full 2010-2025
+    # points to actually read - past ~8 points (e.g. the full 2010-2025
     # range with 3 signals) they overlap into unreadable clutter. Past
     # that density, skip them and rely on the markers + click-to-image +
     # table below for exact values.
@@ -1288,7 +1282,7 @@ def build_triple_correlation_panel(ax, primary, temp_results, sealevel_results):
                     bbox=dict(boxstyle='round,pad=0.15', facecolor=AX_BG,
                               edgecolor='none', alpha=0.85))
 
-    # Correlation summary box — placed ABOVE the axes (not inside the plot
+    # Correlation summary box - placed ABOVE the axes (not inside the plot
     # area) so it never competes with the legend for the same top corner.
     # bbox_inches='tight' on save means this still renders correctly even
     # though it sits outside the 0-1 axes range.
@@ -1341,8 +1335,7 @@ def build_triple_correlation_panel(ax, primary, temp_results, sealevel_results):
     ]
     return r_ct, r_cs, r_ts, table
 
-# ── Step 5: save PNGs ─────────────────────────────────────────────────────────
-
+# Step 5: save PNGs
 def save_temp_dashboard(temp_results, output_path):
     fig, axes = plt.subplots(2, 3, figsize=(18, 8))
     fig.patch.set_facecolor(BG)
@@ -1414,8 +1407,7 @@ def save_yoy_bar(primary, diffs, output_path):
     print(f"Chart 2 saved: {output_path}")
 
 
-# ── Entry point ───────────────────────────────────────────────────────────────
-
+# Entry point
 if __name__ == "__main__":
     os.makedirs(RESULTS_DIR, exist_ok=True)
 

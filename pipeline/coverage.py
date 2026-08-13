@@ -71,7 +71,7 @@ def compute_glacier_coverage(image_path, cloud_threshold=Cloud_threshold):
 #     image_dir = os.path.join(os.path.dirname(__file__), "images")
 #     glacier_images = sorted(glob.glob(os.path.join(image_dir, "gangotri_*.jpg")))
 
-#     print("=== PROCESS 2 — GLACIER COVERAGE MEASUREMENT ===\n")
+#     print("=== PROCESS 2 - GLACIER COVERAGE MEASUREMENT ===\n")
 #     print(f"{'Image':<28} {'Cloud%':>8} {'Coverage%':>11}")
 #     print("-" * 62)
 
@@ -79,5 +79,5 @@ def compute_glacier_coverage(image_path, cloud_threshold=Cloud_threshold):
 #         result = compute_coverage(path)
 #         fname = os.path.basename(path)
 #         cov = result['glacier_coverage_pct']
-#         cov_str = f"{cov:.2f}%" if cov is not None else "—"
+#         cov_str = f"{cov:.2f}%" if cov is not None else "-"
 #         print(f"{fname:<28} {result['cloud_pct']:>7.2f}%  {cov_str:>11}")

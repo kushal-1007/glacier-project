@@ -4,7 +4,7 @@ from pipeline.preprocess import preprocess_for_pixel
 
 def compute_sea_level_anomaly_index(image_path):
     """
-    Process 4 — Sea Level Anomaly Index
+    Process 4 - Sea Level Anomaly Index
 
     Reads one Bay of Bengal satellite image (false colour infrared)
     and returns a sea level anomaly index as a percentage of ocean

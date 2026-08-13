@@ -1,10 +1,10 @@
 """
-memory.py — conversation history, one list of messages per session_id.
+memory.py - conversation history, one list of messages per session_id.
 
 In-memory for Day 1 (a plain dict). Kept behind this class on purpose:
 if you ever need history to survive a server restart, you swap the
-dict inside this class for Redis/a database and NOTHING outside this
-file has to change — app.py just keeps calling get_history()/append().
+dict inside this class for Redis/a database and nothing outside this
+file has to change - app.py just keeps calling get_history()/append().
 """
 
 import config
@@ -32,5 +32,5 @@ class ConversationStore:
         self._sessions.pop(session_id, None)
 
 
-# One shared instance for the whole app — imported wherever history is needed.
+# One shared instance for the whole app - imported wherever history is needed.
 store = ConversationStore()

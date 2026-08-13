@@ -1,13 +1,13 @@
 """
-app.py — combined dashboard server + GIBS image fetcher.
+app.py - combined dashboard server + GIBS image fetcher.
 
 Run modes:
-    python app.py serve                       -> starts the Flask dashboard (default if no args)
-    python app.py fetch --start 2015 --end 2020            -> fetch both sources for those years
-    python app.py fetch --start 2022 --end 2022 --source glacier   -> one source, one year
+    python app.py serve                                           -> starts the Flask dashboard (default)
+    python app.py fetch --start 2015 --end 2020                   -> fetch both sources for those years
+    python app.py fetch --start 2022 --end 2022 --source glacier  -> one source, one year
 
-To point this at a DIFFERENT location instead of Gangotri/Bay of Bengal,
-edit ONLY the LOCATION_CONFIG block below — nothing else in this file
+To point this at a different location instead of Gangotri/Bay of Bengal,
+edit only the LOCATION_CONFIG block below - nothing else in this file
 needs to change. See the comment above that block for how to find a
 bounding box for a new place.
 """
@@ -50,46 +50,40 @@ from pipeline.temp import compute_ocean_temperature_index
 from pipeline.sealevel import compute_sea_level_anomaly_index
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# LOCATION CONFIG — the ONLY block you need to touch to point this project
-# at a different glacier/coastline.
+# LOCATION CONFIG - only block you should need to touch to point this at a
+# different glacier/coastline.
 #
-# How to find a bbox for a new place:
-#   1. Go to https://gibs.earthdata.nasa.gov (or NASA Worldview), navigate
-#      to the area you want.
-#   2. bbox = (west_lon, south_lat, east_lon, north_lat) — plain decimal
-#      degrees, west/south are negative if in the western/southern
-#      hemisphere.
-#   3. Keep the box a little wider than the feature itself (a few degrees
-#      of margin) so context/coastline is visible, same as the current
-#      Himalaya and Bay of Bengal boxes below.
+# To get a bbox for a new place: open gibs.earthdata.nasa.gov (or NASA
+# Worldview), find the area, and note bbox = (west_lon, south_lat, east_lon,
+# north_lat) in plain decimal degrees (west/south negative if western/southern
+# hemisphere). Leave a few degrees of margin around the feature so context
+# is visible, same as the Himalaya/Bay of Bengal boxes below.
 #
-# IMPORTANT: `prefix` becomes the filename prefix (e.g. "gangotri_2020_OCT.jpg").
-# If you change it, either rename your existing images/ files to match,
-# or start a fresh folder — chart.py expects `<prefix>_<year>_<MON>.jpg`.
-# Also check chart.py and dashboard.html for any hardcoded "Gangotri" /
-# "Bay of Bengal" text in titles or labels — this file doesn't touch those.
-# ═══════════════════════════════════════════════════════════════════════════
+# `prefix` becomes the filename prefix (e.g. "gangotri_2020_OCT.jpg") - if you
+# change it, rename existing images/ files to match, or start a fresh folder.
+# chart.py expects `<prefix>_<year>_<MON>.jpg`. Also check chart.py and
+# dashboard.html for hardcoded "Gangotri"/"Bay of Bengal" text, since this
+# file doesn't touch those.
 
 TRUE_COLOR_LAYER = "MODIS_Terra_CorrectedReflectance_TrueColor"
 
 LOCATION_CONFIG = {
     "glacier": {
         "layers":  TRUE_COLOR_LAYER,
-        "bbox":    (77.0, 29.0, 81.0, 32.0),   # west, south, east, north — wide capture area
-        # Precise point for the glacier itself (near Gaumukh) — used only
+        "bbox":    (77.0, 29.0, 81.0, 32.0),   # west, south, east, north - wide capture area
+        # Precise point for the glacier itself (near Gaumukh) - used only
         # for reverse-geocoding the dashboard's title. The bbox above is
         # deliberately wide for image capture, so its geometric center
         # lands ~55km away from the actual glacier; this is a separate,
         # accurate coordinate for naming purposes.
         "center":  (30.8333, 79.1667),
-        # Override tied to a SPECIFIC coordinate — automatically ignored
+        # Override tied to a SPECIFIC coordinate - automatically ignored
         # if "center" above is ever changed, so switching to a different
         # glacier only requires editing "center"; you never need to
         # remember to also touch this field. Confirmed OpenStreetMap
         # doesn't have a natural=glacier tag precise enough here for
-        # Nominatim to return "Gangotri" — it only returns the containing
-        # administrative district ("Bhatwari") — so this covers that
+        # Nominatim to return "Gangotri" - it only returns the containing
+        # administrative district ("Bhatwari") - so this covers that
         # specific, real data gap without disabling live geocoding for
         # any future location.
         "display_name_override": {
@@ -114,7 +108,7 @@ LOCATION_CONFIG = {
 GIBS_WMS_BASE   = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi"
 START_YEAR      = 2010
 END_YEAR        = 2025
-PREFERRED_MONTH = 10  # October — matches existing files' month
+PREFERRED_MONTH = 10  # October, matches existing files' month
 MONTH_ABBR = ["JAN","FEB","MAR","APR","MAY","JUN",
               "JUL","AUG","SEP","OCT","NOV","DEC"]
 
@@ -138,8 +132,7 @@ except ImportError:
           "hit SSL certificate errors (common on macOS/conda setups).")
 
 
-# ── GIBS fetch functions (from fetch_gibs_images.py) ────────────────────────
-
+# GIBS fetch functions (from fetch_gibs_images.py)
 def fetch_gibs_image(layers, bbox, size, date_str, out_path):
     """One GIBS WMS GetMap request (multi-layer composite if `layers`
     contains commas). No auth needed. Returns True on success."""
@@ -219,19 +212,19 @@ def _save_last_bbox(out_dir, bbox):
 
 def fetch_all_years(start_year=START_YEAR, end_year=END_YEAR, sources=None, max_workers=4):
     """Fetches one image per year for each source. Skips years that
-    already have a local file — UNLESS the configured bbox has changed
-    since those files were fetched, in which case they're treated as
-    stale (wrong area) and overwritten automatically. This means
-    changing coordinates alone is enough to get new images; you don't
-    also have to remember to change `prefix` to avoid stale data being
-    silently reused under the new location's name.
+    already have a local file, unless the configured bbox has changed
+    since those files were fetched - in that case they're treated as
+    stale (wrong area) and overwritten automatically. So changing
+    coordinates alone is enough to get new images; you don't have to
+    remember to also change `prefix` to avoid stale data being reused
+    under the new location's name.
 
-    Runs requests CONCURRENTLY (bounded by max_workers) instead of one
-    at a time — a full 2010-2026 backfill across both sources is ~34
-    network requests; sequentially that's noticeably slow, in parallel
-    it's a few seconds. Ends with an explicit summary (fetched / skipped
-    / overwritten / failed) so a silently-missing year is immediately
-    visible instead of buried in scrolling per-request output.
+    Runs requests concurrently (bounded by max_workers) instead of one
+    at a time - a full 2010-2026 backfill across both sources is ~34
+    network requests, which is noticeably slow sequentially but only a
+    few seconds in parallel. Ends with an explicit summary (fetched,
+    skipped, overwritten, failed) so a silently-missing year is
+    immediately visible instead of buried in scrolling output.
     """
     import concurrent.futures
 
@@ -240,7 +233,7 @@ def fetch_all_years(start_year=START_YEAR, end_year=END_YEAR, sources=None, max_
         os.makedirs(LOCATION_CONFIG[key]["out_dir"], exist_ok=True)
 
     # For each source, check whether the configured bbox has changed
-    # since the last fetch — if so, every existing image for that
+    # since the last fetch - if so, every existing image for that
     # source is stale (captured a different area) and must be refetched,
     # regardless of the per-year skip-if-exists check below.
     bbox_changed = {}
@@ -269,7 +262,7 @@ def fetch_all_years(start_year=START_YEAR, end_year=END_YEAR, sources=None, max_
                 continue
 
             if existing and bbox_changed[key]:
-                # Stale image from the old area — remove it so the new
+                # Stale image from the old area - remove it so the new
                 # fetch isn't left alongside a leftover wrong-area file
                 # under a slightly different month suffix.
                 for old_file in existing:
@@ -297,7 +290,7 @@ def fetch_all_years(start_year=START_YEAR, end_year=END_YEAR, sources=None, max_
             return (year, key, out_path, True)
 
         # Exact date had no usable image (cloud cover, satellite gap,
-        # etc.) — try a few nearby dates before giving up. A single
+        # etc.) - try a few nearby dates before giving up. A single
         # cloudy day doesn't mean the whole month has no clear imagery.
         base_date = datetime.date.fromisoformat(date_str)
         for offset in (-5, 5, -10, 10):
@@ -339,8 +332,7 @@ def fetch_all_years(start_year=START_YEAR, end_year=END_YEAR, sources=None, max_
     print("Done. chart.py needs no changes — filenames match convention.")
 
 
-# ── Flask app (unchanged behavior from app.py) ──────────────────────────────
-
+# Flask app (unchanged behavior from app.py)
 app = Flask(__name__)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
@@ -363,7 +355,7 @@ class ImageFolderHandler(FileSystemEventHandler):
 def start_watchdog():
     observer = Observer()
     observer.schedule(ImageFolderHandler(), path=IMAGE_DIR, recursive=False)
-    # Also watch the bay/sea-level folder — previously only the glacier
+    # Also watch the bay/sea-level folder - previously only the glacier
     # folder was watched, so new temperature/sea-level images (fetched
     # independently via `python3 app.py fetch --source bay`) never
     # triggered a cache clear or the "new image" banner at all.
@@ -427,7 +419,7 @@ def location_name():
         center_lon = (west + east) / 2
     current_center = (center_lat, center_lon)
 
-    # Override wins ONLY if it was verified for this exact coordinate —
+    # Override wins ONLY if it was verified for this exact coordinate -
     # change "center" above and this automatically stops applying, no
     # second edit needed. See the comment on "display_name_override".
     override = glacier_cfg.get("display_name_override")
@@ -436,7 +428,7 @@ def location_name():
 
     # Falls back to live reverse geocoding whenever there's no override,
     # or the override was verified for different coordinates than the
-    # ones currently configured — e.g. after repointing this at a new,
+    # ones currently configured - e.g. after repointing this at a new,
     # possibly better-mapped location.
     global _location_name_cache
     if _location_name_cache:
@@ -447,7 +439,7 @@ def location_name():
         resp = requests.get(
             "https://nominatim.openstreetmap.org/reverse",
             params={"lat": center_lat, "lon": center_lon, "format": "json", "zoom": 14, "accept-language": "en"},
-            # Nominatim requires a real User-Agent identifying the app —
+            # Nominatim requires a real User-Agent identifying the app -
             # requests without one are rejected.
             headers={"User-Agent": "glacier-melt-dashboard"},
             timeout=8,
@@ -455,7 +447,7 @@ def location_name():
         resp.raise_for_status()
         data = resp.json()
         address = data.get("address", {})
-        # Try a few likely fields in order of specificity — glacier/peak
+        # Try a few likely fields in order of specificity - glacier/peak
         # names are rare in OSM data, so fall back to the nearest named
         # region if a precise feature name isn't available.
         name = (
@@ -474,7 +466,7 @@ def location_name():
 
 @app.route('/available_years')
 def available_years():
-    # Union across ALL THREE datasets, not just coverage — a year can
+    # Union across ALL THREE datasets, not just coverage - a year can
     # exist in temperature/sea-level data (fetched independently, from
     # bay images) without a matching glacier image existing yet. Using
     # coverage-only left newer temperature/sea-level years invisible to
@@ -499,7 +491,7 @@ def available_years():
 def index():
     # Clear caches on every page load (not just when the watchdog catches
     # a file appearing WHILE the server is running). This makes a plain
-    # browser refresh (F5) always reflect whatever is actually on disk —
+    # browser refresh (F5) always reflect whatever is actually on disk -
     # e.g. after `python3 app.py fetch` was run in a separate terminal
     # while this server was already up, or any other out-of-band change.
     _cache.clear()
@@ -820,8 +812,7 @@ def ai_insights():
     })
 
 
-# ── CLI dispatcher ───────────────────────────────────────────────────────────
-
+# CLI dispatcher
 def main():
     import argparse
     parser = argparse.ArgumentParser(description="Glacier dashboard: serve or fetch")
@@ -845,7 +836,7 @@ def main():
 
     # default: serve
     # Auto-fetch any years in START_YEAR..END_YEAR that don't have images
-    # yet — this is what makes "edit END_YEAR, restart the server" work
+    # yet - this is what makes "edit END_YEAR, restart the server" work
     # end to end without a separate manual `fetch` command. fetch_all_years
     # already skips years that exist, so this is always safe/idempotent
     # and fast on restarts where nothing changed.
@@ -856,7 +847,7 @@ def main():
     # (e.g. every time you save this file while the server is running).
     # The one-time parent process only exists for the very first cold
     # start and never runs again afterward. So the check has to run when
-    # WERKZEUG_RUN_MAIN == 'true' (the child) — checking for the parent
+    # WERKZEUG_RUN_MAIN == 'true' (the child) - checking for the parent
     # instead means this would only ever fire once, on the very first
     # `python3 app.py`, and silently never again on any later auto-reload,
     # even though the terminal shows "Restarting with watchdog" each time.

@@ -1,15 +1,15 @@
 /**
- * chat_widget.js — floating chat widget for the glacier dashboard.
+ * chat_widget.js - floating chat widget for the glacier dashboard.
  *
- * Drop-in usage: add this ONE line before </body> in dashboard.html:
+ * Drop-in usage: add this one line before </body> in dashboard.html:
  *     <script src="/static/chat_widget.js"></script>
  *
- * That's it — this file builds its own button, chat window, and styling
+ * That's it. This file builds its own button, chat window, and styling
  * by injecting DOM elements directly, so dashboard.html doesn't need any
  * other changes.
  *
  * IMPORTANT: update CHAT_API_URL below once you deploy the chatbot
- * somewhere other than localhost — right now it points at the chatbot
+ * somewhere other than localhost. Right now it points at the chatbot
  * server running on your machine at port 5001.
  */
 
@@ -17,7 +17,7 @@
   const CHAT_API_URL = "http://localhost:5001/chat";
   const SESSION_KEY = "glacier_chat_session_id";
 
-  // ── Styles ──────────────────────────────────────────────────────────────
+  // Styles
   const style = document.createElement("style");
   style.textContent = `
     #gcw-bubble {
@@ -71,7 +71,7 @@
   `;
   document.head.appendChild(style);
 
-  // ── DOM ─────────────────────────────────────────────────────────────────
+  // DOM
   const bubble = document.createElement("button");
   bubble.id = "gcw-bubble";
   bubble.innerHTML = "💬";
@@ -99,7 +99,7 @@
   const sendBtn = panel.querySelector("#gcw-send");
   const closeBtn = panel.querySelector("#gcw-close");
 
-  // ── Behavior ────────────────────────────────────────────────────────────
+  // Behavior
   bubble.addEventListener("click", () => {
     panel.classList.toggle("gcw-open");
     if (panel.classList.contains("gcw-open")) inputEl.focus();

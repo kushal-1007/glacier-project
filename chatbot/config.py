@@ -1,5 +1,5 @@
 """
-config.py — all environment/config values in one place.
+config.py - all environment/config values in one place.
 
 Nothing in the rest of the app should call os.environ.get(...) directly;
 everything reads from here, so there's exactly one place to look when
@@ -11,27 +11,27 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# ── LLM provider settings ────────────────────────────────────────────────
+# LLM provider settings
 GROQ_API_KEY      = os.environ.get("GROQ_API_KEY", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 
 GROQ_MODEL      = "llama-3.3-70b-versatile"
 ANTHROPIC_MODEL = "claude-sonnet-4-6"
 
-# Which provider to try first — Groq is free/fast, Anthropic is the fallback
+# Which provider to try first - Groq is free/fast, Anthropic is the fallback
 # if Groq is rate-limited, down, or no Groq key is configured at all.
 PRIMARY_PROVIDER = "groq" if GROQ_API_KEY else "anthropic"
 
-# ── Retry / rate-limit handling ──────────────────────────────────────────
+# Retry / rate-limit handling
 MAX_RETRIES        = 3
 RETRY_BASE_DELAY_S = 1.5   # doubles each retry: 1.5s, 3s, 6s
 
-# ── Conversation memory ──────────────────────────────────────────────────
+# Conversation memory
 MAX_HISTORY_TURNS = 12   # keep last N user+assistant exchanges per session
 
-# ── RAG / knowledge base ─────────────────────────────────────────────────
+# RAG / knowledge base
 # retriever.py and setup_knowledge_base.py are the only files that read
-# these — everything else just calls retrieve(query) from retriever.py.
+# these - everything else just calls retrieve(query) from retriever.py.
 DOCS_DIR        = os.path.join(os.path.dirname(__file__), "docs")
 CHROMA_DIR      = os.path.join(os.path.dirname(__file__), "chroma_db")
 COLLECTION_NAME = "glacier_docs"
@@ -42,15 +42,15 @@ CHUNK_OVERLAP_WORDS = 40    # words shared between consecutive chunks, so a
                             # fact sitting on a chunk boundary isn't cut in half
 RAG_TOP_K = 4               # chunks retrieved per question
 RAG_MAX_DISTANCE = 1.5      # chunks farther than this (L2) get dropped as
-                            # irrelevant rather than force-fed to the LLM —
+                            # irrelevant rather than force-fed to the LLM -
                             # on-topic hits measured ~1.1-1.3, off-topic ~1.7+
 
-# ── Dashboard connection (Day 3 — function calling) ──────────────────────
+# Dashboard connection (Day 3 - function calling)
 # The chatbot calls the DASHBOARD's own routes for live numbers instead of
-# recomputing anything itself — see tools.py.
+# recomputing anything itself - see tools.py.
 DASHBOARD_BASE_URL = "http://localhost:8080"
 
-# ── Server ────────────────────────────────────────────────────────────────
+# Server
 HOST = "0.0.0.0"
 PORT = 5001   # deliberately different from the dashboard's 8080
 

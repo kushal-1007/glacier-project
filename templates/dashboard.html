@@ -7,7 +7,7 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  /* ── Design tokens ── */
+  /* Design tokens */
   :root {
     /* Dark mode (charts area) */
     --dm-bg:      #0d1117;
@@ -47,7 +47,7 @@
     min-height: 100vh;
   }
 
-  /* ── Banner ── */
+  /* Banner */
   .banner {
     display:none; align-items:center; justify-content:space-between;
     padding:10px 40px; background:#e8f0fe; border-bottom:1px solid var(--blue);
@@ -60,7 +60,7 @@
   .banner-btn:hover { background:var(--blue); color:#fff; }
   .banner-dismiss { background:none; border:none; color:var(--lm-muted); font-size:1.1rem; cursor:pointer; }
 
-  /* ── Header ── */
+  /* Header */
   .header {
     background: var(--lm-surface);
     padding: 18px 40px;
@@ -75,7 +75,7 @@
   .header-meta  { font-size:0.75rem; color:var(--lm-muted); text-align:right; line-height:1.6; }
   .header-meta span { color:var(--blue); font-family:'SF Mono','Consolas',monospace; font-weight:600; }
 
-  /* ── Top nav ── */
+  /* Top nav */
   .top-nav {
     background: var(--lm-surface);
     border-bottom: 1px solid var(--lm-border);
@@ -120,7 +120,7 @@
     text-transform: uppercase; color:var(--lm-muted);
   }
 
-  /* ── Panel nav (chart tabs) ── */
+  /* Panel nav (chart tabs) */
   .panel-nav {
     display: flex; gap: 8px;
     padding: 10px 40px 12px;
@@ -155,7 +155,7 @@
   .mode-triple .panel-nav   { display:none; }
   .mode-aiinsight .panel-nav { display:none; }
 
-  /* ── Chart panel card ── */
+  /* Chart panel card */
   .panel-card {
     margin: 20px 40px;
     border: 1px solid var(--lm-border); border-radius:12px;
@@ -203,7 +203,7 @@
   table.results td:nth-child(2) { font-family:'SF Mono','Consolas',monospace; font-size:0.82rem; width:220px; font-weight:600; }
   table.results tr:hover td { background:var(--lm-bg); }
 
-  /* ── AI Insights ── */
+  /* AI Insights */
   .ai-wrap { display:none; }
   .ai-wrap.visible { display:block; }
 
@@ -267,7 +267,7 @@
   }
   .ai-chart-loading { color:#8b949e; display:flex; align-items:center; gap:8px; font-size:0.8rem; }
 
-  /* ── Year Filter ── */
+  /* Year Filter */
   .year-filter-bar {
     background:var(--lm-surface); border-bottom:1px solid var(--lm-border);
     padding:10px 40px; display:flex; align-items:center; gap:16px;
@@ -292,7 +292,7 @@
     font-size:0.78rem; cursor:pointer; text-decoration:underline; padding:0;
   }
 
-  /* ── AI Summary Cards ── */
+  /* AI Summary Cards */
   .ai-summary-card {
     background:#f0f7ff; border:1px solid #c5d8fc;
     border-left:4px solid var(--blue);
@@ -306,7 +306,7 @@
   .ai-summary-text { color:inherit; }
   .ai-summary-loading { color:var(--lm-muted); font-style:italic; font-size:0.8rem; }
 
-  /* ── Modal ── */
+  /* Modal */
   .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center; }
   .modal-overlay.visible { display:flex; }
   .modal-card { background:var(--lm-surface); border:1px solid var(--lm-border); border-radius:12px; max-width:820px; width:90%; max-height:90vh; overflow:auto; padding:24px; position:relative; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
@@ -398,7 +398,7 @@
   </div>
 </div>
 
-<!-- ── AI Insights (white) ── -->
+<!-- AI Insights (white) -->
 <div class="ai-wrap" id="ai-wrap">
   <div class="ai-header-bar">
     <div class="ai-header-top">
@@ -418,7 +418,7 @@
 
   <div class="ai-body">
 
-    <!-- ── Coverage Panel ── -->
+    <!-- Coverage Panel -->
     <div class="ai-panel active" id="ai-panel-cov">
       <!-- KPIs -->
       <div class="ai-kpi-row">
@@ -466,7 +466,7 @@
       </div>
     </div>
 
-    <!-- ── Temperature Panel ── -->
+    <!-- Temperature Panel -->
     <div class="ai-panel" id="ai-panel-tmp">
       <div class="ai-kpi-row">
         <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-tmp-cur" style="color:var(--orange)">—</div><div class="ai-kpi-lbl">Current Index (0–100)</div></div>
@@ -511,7 +511,7 @@
       </div>
     </div>
 
-    <!-- ── Sea Level Panel ── -->
+    <!-- Sea Level Panel -->
     <div class="ai-panel" id="ai-panel-sea">
       <div class="ai-kpi-row">
         <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-sea-cur" style="color:var(--teal)">—</div><div class="ai-kpi-lbl">Current SSHA Index</div></div>
@@ -556,7 +556,7 @@
       </div>
     </div>
 
-    <!-- ── Correlation Panel ── -->
+    <!-- Correlation Panel -->
     <div class="ai-panel" id="ai-panel-corr">
       <div class="ai-kpi-row">
         <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-corr-ct" style="color:var(--blue)">—</div><div class="ai-kpi-lbl">Coverage &times; Temperature r</div></div>
@@ -608,7 +608,7 @@ var panelLabels={
   sealevel:   ['Panel 1 &mdash; SSHA Over Time','Panel 2 &mdash; YOY Change','Panel 3 &mdash; Rolling Avg','Panel 4 &mdash; Projection','Panel 5 &mdash; Distribution','Panel 6 &mdash; Cumulative Change']
 };
 
-// ── Mode switching ────────────────────────────────────────────────────────────
+// Mode switching
 function switchMode(mode) {
   if (mode===currentMode) return;
   currentMode=mode;
@@ -664,7 +664,7 @@ function switchMode(mode) {
   var p=currentPanel; currentPanel=0; switchPanel(p||1);
 }
 
-// ── Panel switching ───────────────────────────────────────────────────────────
+// Panel switching
 function switchPanel(n) {
   if(n===currentPanel) return;
   currentPanel=n;
@@ -711,7 +711,7 @@ function loadPanel(route) {
   xhr.send();
 }
 
-// ── Click handlers ────────────────────────────────────────────────────────────
+// Click handlers
 function handleChartClick(event){
   var img=document.getElementById('chart-img');
   var rect=img.getBoundingClientRect();
@@ -769,7 +769,7 @@ function closeModal(e){if(e.target===document.getElementById('sat-modal'))closeM
 function closeModalDirect(){document.getElementById('sat-modal').classList.remove('visible');}
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModalDirect();});
 
-// ── Click data loading ────────────────────────────────────────────────────────
+// Click data loading
 function loadClickData(){var x=new XMLHttpRequest();x.open('GET','/panel1_click_data',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200)clickData=JSON.parse(x.responseText);};x.send();}
 function loadTempClickData(){var x=new XMLHttpRequest();x.open('GET','/temp_panel1_click_data',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200)tempClickData=JSON.parse(x.responseText);};x.send();}
 function loadSeaClickData(){var x=new XMLHttpRequest();x.open('GET','/sealevel_panel1_click_data',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200)seaClickData=JSON.parse(x.responseText);};x.send();}
@@ -780,11 +780,11 @@ function loadCorrClickData(){
   var x2=new XMLHttpRequest();x2.open('GET','/temp_panel1_click_data',true);x2.onreadystatechange=function(){if(x2.readyState===4&&x2.status===200){tData=JSON.parse(x2.responseText);tDone=true;merge();}};x2.send();
 }
 
-// ── Reload + polling ──────────────────────────────────────────────────────────
+// Reload + polling
 function reloadPanel(){document.getElementById('banner').classList.remove('visible');updateHeaderInfo();populateYearDropdowns();var p=currentPanel;currentPanel=0;switchPanel(p);}
 function pollStatus(){var x=new XMLHttpRequest();x.open('GET','/status',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200){var d=JSON.parse(x.responseText);if(d.new_image)document.getElementById('banner').classList.add('visible');}};x.send();}
 
-// ── AI Insights ───────────────────────────────────────────────────────────────
+// AI Insights
 var aiData=null, aiKey='', aiProvider='';
 var currentAiTab='cov';
 var aiTabAccents={cov:'var(--blue)',tmp:'var(--orange)',sea:'var(--teal)',corr:'var(--purple)'};
@@ -886,21 +886,21 @@ function fetchAllPanelsAndGenerate(){
   function onDone(){
     totalDone++;
     if(totalDone < totalNeeded) return;
-    // Fire together — trimmed prompts (panels 1-2 only) and lower max_tokens
+    // Fire together - trimmed prompts (panels 1-2 only) and lower max_tokens
     // caps keep total usage for all 5 calls comfortably under the 6000 TPM
     // free-tier budget, so no visible one-by-one stagger is needed. The 429
     // retry logic in each call is kept as a safety net for edge cases.
     generateInsightAuto('cov',  buildCloudPrompt('Glacier Coverage',   panelData.coverage), 300, buildFallbackSentence('coverage'));
     generateInsightAuto('tmp',  buildCloudPrompt('Ocean Temperature',  panelData.temperature), 300, buildFallbackSentence('temperature'));
     generateInsightAuto('sea',  buildCloudPrompt('Sea Level Anomaly',  panelData.sealevel), 300, buildFallbackSentence('sealevel'));
-    // Correlation prompt asks for 4-5 sentences — needs more headroom than
+    // Correlation prompt asks for 4-5 sentences - needs more headroom than
     // the others or the model gets cut off mid-sentence.
     generateInsightAuto('corr', buildCorrCloudPrompt(panelData), 450, buildFallbackSentence('correlation'));
     generateChartSummaries(panelData);
   }
 
   // Deterministic, always-available fallback built straight from the
-  // backend-computed KPI numbers (aiData) — used whenever the LLM call
+  // backend-computed KPI numbers (aiData) - used whenever the LLM call
   // fails or returns unusable text, so the card never dead-ends on a
   // generic "insufficient data" message.
   function buildFallbackSentence(section){
@@ -956,7 +956,7 @@ function fetchAllPanelsAndGenerate(){
     x.send();
   }
 
-  // Coverage panels — embed panels 1,2,3,4 as charts
+  // Coverage panels - embed panels 1,2,3,4 as charts
   fetchPanel('/panel/1','coverage',1,'ai-img-cov1');
   fetchPanel('/panel/2','coverage',2,'ai-img-cov2');
   fetchPanel('/panel/3','coverage',3,'ai-img-cov3');
@@ -1015,7 +1015,7 @@ function buildCloudPrompt(signalName, panels){
   lines.push('Dashboard data currently displayed (trend + year-over-year panels):');
   lines.push('');
 
-  // Only panels 1-2 (overall trend + biggest YoY moves) — panels 3-6 add
+  // Only panels 1-2 (overall trend + biggest YoY moves) - panels 3-6 add
   // bulk without much narrative value and were the main driver of prompt
   // size that pushed total token usage over the free-tier TPM cap.
   for(var p=1;p<=2;p++){
@@ -1167,7 +1167,7 @@ function generateInsightAuto(section, prompt, tokens, fallbackText){
     if (text && text.length > 20) {
       el.textContent = text;
     } else {
-      doRetry();  // prompt and url/headers are in closure scope — works correctly
+      doRetry();  // prompt and url/headers are in closure scope, so this just works
     }
   })
   .catch(function(err) {
@@ -1209,7 +1209,7 @@ function renderFindings(c, t, s, r){
   function bullet(text){ return '<div class="ai-finding-item"><span class="ai-finding-dot"></span><span>'+text+'</span></div>'; }
   function yesNo(cond, yes, no){ return cond ? yes : no; }
 
-  // Plain-language bullets built directly from the computed numbers —
+  // Plain-language bullets built directly from the computed numbers -
   // no LLM involved, so this always renders instantly and never breaks.
   var covItems = [
     bullet('Glacier coverage is at <b>' + c.last_value + '%</b> as of ' + c.last_year +
@@ -1251,7 +1251,7 @@ function buildTempPrompt(t){return 'You are a climate scientist writing for an e
 function buildSeaPrompt(s){return 'You are a climate scientist writing for an executive dashboard. Write a clear, professional 3-4 sentence analysis paragraph. Use specific numbers. No markdown, no bullet points — flowing prose only.\n\nBay of Bengal Sea Level Anomaly (SSHA) Data: Index declined from '+s.first_value+'% in '+s.first_year+' to '+s.last_value+'% in '+s.last_year+' which is the lowest value on record. Rate: '+s.trend_per_yr+' per year. Total change: '+s.total_change+'%. Peak SSHA: '+s.max_value+'% in '+s.max_year+'. SSHA measures what percentage of the ocean shows elevated sea surface — higher values indicate stronger monsoon and more glacier snowfall replenishment.\n\nWrite the analysis:';}
 function buildCorrPrompt(r,c){return 'You are a climate scientist writing for an executive dashboard. Write a clear, professional 4-5 sentence analysis paragraph. Use specific numbers. No markdown, no bullet points — flowing prose only.\n\nCorrelation Analysis Data: Coverage vs Temperature Pearson r='+r.r_coverage_temperature+'. Coverage vs Sea Level r='+r.r_coverage_sealevel+'. Temperature vs Sea Level r='+r.r_temperature_sealevel+'. Strongest correlated pair: '+r.strongest_pair+'. Common clean years analyzed: '+r.common_years+'. Important context: these are same-year correlations; the true relationship is expected to have a 1-2 year lag. Projected melt year: '+(c.melt_year||'N/A')+'.\n\nWrite the analysis:';}
 
-// ── Year Range Filter ────────────────────────────────────────────────────────────
+// Year Range Filter
 var filterFromYear = null;
 var filterToYear   = null;
 
@@ -1308,14 +1308,14 @@ function buildFilterParams() {
   return p.length ? '?' + p.join('&') : '';
 }
 
-// ── AI Chart Summary Cards ────────────────────────────────────────────────────
+// AI Chart Summary Cards
 function generateChartSummaries(panelData) {
   var yr = filterFromYear || filterToYear
     ? (filterFromYear||2010) + '-' + (filterToYear||2025)
     : '2010-2025';
 
   // Build one single prompt asking for ALL 13 summaries as JSON
-  // This is 1 API call instead of 13 — solves the rate limit completely
+  // This is 1 API call instead of 13 - solves the rate limit completely
   var items = [
     {id:'ai-sum-cov1', key:'cov1', title:'Glacier Coverage Trend',         rows:panelData.coverage&&panelData.coverage.panel1},
     {id:'ai-sum-cov2', key:'cov2', title:'Coverage Year-over-Year Change', rows:panelData.coverage&&panelData.coverage.panel2},
@@ -1393,7 +1393,7 @@ function generateChartSummaries(panelData) {
   .catch(fallbackFill);
 
   // Builds a genuinely descriptive 2-line fallback (start value, end value,
-  // and what the chart tracks) instead of a terse single-number line —
+  // and what the chart tracks) instead of a terse single-number line -
   // used whenever the LLM summary for that specific chart isn't available.
   function buildDescriptiveFallback(item){
     var rows = item.rows || [];
@@ -1418,7 +1418,7 @@ function generateChartSummaries(panelData) {
       summaries = JSON.parse(cleaned);
     } catch(e) {
       // Response likely got cut off before the closing brace (ran out of
-      // tokens) — recover whatever complete "key": "value" pairs exist
+      // tokens) - recover whatever complete "key": "value" pairs exist
       // instead of discarding every summary that WAS finished.
       var re = /"(\w+)"\s*:\s*"((?:[^"\\]|\\.)*)"/g, m;
       while ((m = re.exec(cleaned)) !== null) {
@@ -1474,7 +1474,7 @@ function populateYearDropdowns() {
       var fromSel = document.getElementById('filter-from');
       var toSel   = document.getElementById('filter-to');
       // Clear down to just the placeholder ("From"/"To") option before
-      // adding fresh ones — this function can now run more than once
+      // adding fresh ones - this function can now run more than once
       // (page load AND the "Refresh Dashboard" banner button), and
       // without this it would append duplicate year entries each time.
       fromSel.length = 1;
@@ -1490,12 +1490,12 @@ function populateYearDropdowns() {
     })
     .catch(function(){
       // If this fails, the dropdowns just stay empty aside from
-      // From/To — filtering degrades gracefully rather than breaking.
+      // From/To - filtering degrades gracefully rather than breaking.
       console.error('Could not load available years for the filter dropdowns');
     });
 }
 
-// ── Header: dynamic location name + year range ──────────────────────────────
+// Header: dynamic location name + year range
 function updateHeaderInfo() {
   fetch('/location_name')
     .then(function(r){ return r.json(); })
@@ -1520,7 +1520,7 @@ function updateHeaderInfo() {
     .catch(function(){});
 }
 
-// ── Startup ───────────────────────────────────────────────────────────────────
+// Startup
 updateHeaderInfo();
 populateYearDropdowns();
 loadClickData();

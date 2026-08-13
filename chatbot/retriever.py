@@ -1,5 +1,5 @@
 """
-retriever.py — the RAG engine: PDF loading, chunking, embedding, and
+retriever.py - the RAG engine: PDF loading, chunking, embedding, and
 vector search over the project's own documentation.
 
 Everything here is self-contained behind retrieve(query) -> chunks.
@@ -18,7 +18,7 @@ import config
 
 # Both the embedding model and the Chroma collection are expensive to
 # create (model load, disk open), so each is built once per process and
-# reused — not once per request.
+# reused - not once per request.
 _embedder = None
 _collection = None
 

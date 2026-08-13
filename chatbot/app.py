@@ -1,5 +1,5 @@
 """
-app.py — the chatbot's Flask server.
+app.py - the chatbot's Flask server.
 
 Day 1: /chat with multi-turn memory and a resilient LLM call.
 Day 2: /chat retrieves relevant chunks from the project's documentation
@@ -7,7 +7,7 @@ Day 2: /chat retrieves relevant chunks from the project's documentation
 Day 3 (this file): /chat now ALSO offers the LLM tools that fetch live
        numbers from the dashboard (function calling). The LLM decides,
        per question, whether it needs retrieved docs, a live tool call,
-       both, or neither — that decision-making is the ReAct pattern.
+       both, or neither - that decision-making is the ReAct pattern.
 """
 
 import uuid

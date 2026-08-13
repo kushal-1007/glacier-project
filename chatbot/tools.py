@@ -1,10 +1,10 @@
 """
-tools.py — the "Act" half of the chatbot's ReAct loop.
+tools.py - the "Act" half of the chatbot's ReAct loop.
 
 Defines the real Python functions the LLM is allowed to call, plus the
 JSON schema descriptions that tell the LLM what each one does and what
-arguments it takes. This is the ONLY file that knows about your
-dashboard's HTTP routes — llm_client.py just calls execute_tool(name, args)
+arguments it takes. This is the only file that knows about your
+dashboard's HTTP routes; llm_client.py just calls execute_tool(name, args)
 and gets a result back, without knowing what's behind it.
 """
 
@@ -12,11 +12,10 @@ import requests
 import config
 
 
-# ── The actual functions ─────────────────────────────────────────────────
-
+# The actual functions
 def get_glacier_insights(from_year=None, to_year=None):
     """
-    Calls the dashboard's own /ai_insights route — the SAME computed data
+    Calls the dashboard's own /ai_insights route - the same computed data
     your charts already use (trends, correlations, and the melt-year
     projection). No recomputation happens here; we're just asking the
     dashboard for numbers it already has.
@@ -37,7 +36,7 @@ def get_glacier_insights(from_year=None, to_year=None):
 
 
 def get_available_years():
-    """Calls /available_years — tells the bot exactly which years actually
+    """Calls /available_years - tells the bot exactly which years actually
     have data, instead of guessing or assuming a range."""
     url = f"{config.DASHBOARD_BASE_URL}/available_years"
     try:
@@ -48,7 +47,7 @@ def get_available_years():
         return {"error": f"Could not reach the dashboard at {url}: {e}"}
 
 
-# ── Tool schema — describes the functions above to the LLM ──────────────
+# Tool schema - describes the functions above to the LLM
 # This is provider-agnostic JSON; llm_client.py converts it into whichever
 # exact shape Groq or Anthropic expects.
 
@@ -102,7 +101,7 @@ _FUNCTIONS = {
 def execute_tool(name, arguments):
     """
     Runs the named tool with the given arguments (a dict). Returns the
-    result as a JSON-serializable Python object. Never raises — a bad
+    result as a JSON-serializable Python object. Never raises: a bad
     tool name or bad arguments becomes an error message the LLM can see
     and react to, rather than crashing the request.
     """

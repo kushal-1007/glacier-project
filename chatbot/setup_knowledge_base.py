@@ -1,5 +1,5 @@
 """
-setup_knowledge_base.py — (re)builds the vector index retriever.py reads
+setup_knowledge_base.py - (re)builds the vector index retriever.py reads
 from. Run it once to start, and again any time you add, remove, or
 replace a PDF in docs/.
 
