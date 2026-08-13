@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gangotri Glacier — Melt Analysis Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── Design tokens ── */
+  :root {
+    /* Dark mode (charts area) */
+    --dm-bg:      #0d1117;
+    --dm-surface: #161b22;
+    --dm-border:  #30363d;
+    --dm-grid:    #21262d;
+    --dm-text:    #e6edf3;
+    --dm-muted:   #8b949e;
+
+    /* Accent colors (shared) */
+    --blue:   #1a73e8;
+    --red:    #d32f2f;
+    --green:  #2e7d32;
+    --orange: #e65100;
+    --purple: #6200ea;
+    --teal:   #00695c;
+    --accent-blue:   #58a6ff;
+    --accent-red:    #f85149;
+    --accent-green:  #3fb950;
+    --accent-orange: #f97316;
+    --accent-teal:   #39d353;
+    --accent-purple: #bc8cff;
+
+    /* Light mode (header + AI tab) */
+    --lm-bg:      #f5f6fa;
+    --lm-surface: #ffffff;
+    --lm-border:  #e0e4eb;
+    --lm-text:    #111827;
+    --lm-muted:   #6b7280;
+    --lm-shadow:  0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  body {
+    background: var(--lm-bg);
+    color: var(--lm-text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Banner ── */
+  .banner {
+    display:none; align-items:center; justify-content:space-between;
+    padding:10px 40px; background:#e8f0fe; border-bottom:1px solid var(--blue);
+  }
+  .banner.visible { display:flex; }
+  .banner-text { display:flex; align-items:center; gap:10px; font-size:0.85rem; color:var(--blue); }
+  .banner-dot { width:8px; height:8px; border-radius:50%; background:var(--blue); animation:pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+  .banner-btn { padding:6px 16px; border-radius:6px; border:1px solid var(--blue); background:transparent; color:var(--blue); font-size:0.8rem; cursor:pointer; }
+  .banner-btn:hover { background:var(--blue); color:#fff; }
+  .banner-dismiss { background:none; border:none; color:var(--lm-muted); font-size:1.1rem; cursor:pointer; }
+
+  /* ── Header ── */
+  .header {
+    background: var(--lm-surface);
+    padding: 18px 40px;
+    border-bottom: 1px solid var(--lm-border);
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: var(--lm-shadow);
+  }
+  .header-left  { display:flex; align-items:center; gap:14px; }
+  .header-icon  { font-size:1.8rem; }
+  .header-title { font-size:1.2rem; font-weight:700; color:var(--lm-text); }
+  .header-sub   { font-size:0.78rem; color:var(--lm-muted); margin-top:2px; }
+  .header-meta  { font-size:0.75rem; color:var(--lm-muted); text-align:right; line-height:1.6; }
+  .header-meta span { color:var(--blue); font-family:'SF Mono','Consolas',monospace; font-weight:600; }
+
+  /* ── Top nav ── */
+  .top-nav {
+    background: var(--lm-surface);
+    border-bottom: 1px solid var(--lm-border);
+    padding: 0 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 0;
+  }
+  .mode-nav { display:flex; gap:0; }
+  .mode-btn {
+    padding: 12px 20px;
+    border: none; border-bottom: 3px solid transparent;
+    background: transparent; color: var(--lm-muted);
+    font-size: 0.84rem; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .mode-btn:hover { color: var(--lm-text); background: var(--lm-bg); }
+  .mode-btn.active-coverage    { color:var(--blue);   border-bottom-color:var(--blue);   font-weight:700; }
+  .mode-btn.active-temperature { color:var(--orange); border-bottom-color:var(--orange); font-weight:700; }
+  .mode-btn.active-sealevel    { color:var(--teal);   border-bottom-color:var(--teal);   font-weight:700; }
+
+  .right-nav { display:flex; gap:8px; padding:8px 0; }
+  .corr-btn {
+    padding: 7px 16px; border-radius:20px;
+    border: 1.5px solid var(--lm-border);
+    background: transparent; color: var(--lm-muted);
+    font-size: 0.82rem; font-weight:500; cursor:pointer; transition:all 0.15s;
+  }
+  .corr-btn:hover { border-color:var(--purple); color:var(--purple); }
+  .corr-btn.active { background:var(--purple); color:#fff; border-color:var(--purple); font-weight:600; }
+  .ai-btn {
+    padding: 7px 16px; border-radius:20px;
+    border: 1.5px solid var(--lm-border);
+    background: transparent; color: var(--lm-muted);
+    font-size: 0.82rem; font-weight:500; cursor:pointer; transition:all 0.15s;
+  }
+  .ai-btn:hover { border-color:var(--blue); color:var(--blue); }
+  .ai-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); font-weight:600; }
+
+  .mode-label {
+    padding: 8px 40px 0;
+    font-size: 0.72rem; font-weight:700; letter-spacing:0.08em;
+    text-transform: uppercase; color:var(--lm-muted);
+  }
+
+  /* ── Panel nav (chart tabs) ── */
+  .panel-nav {
+    display: flex; gap: 8px;
+    padding: 10px 40px 12px;
+    border-bottom: 1px solid var(--lm-border);
+    flex-wrap: wrap; background: var(--lm-surface);
+  }
+  .panel-btn {
+    padding: 6px 14px; border-radius:20px;
+    border: 1px solid var(--lm-border);
+    background: var(--lm-bg); color:var(--lm-muted);
+    font-size: 0.8rem; font-weight:500; cursor:pointer; transition:all 0.18s;
+  }
+  .panel-btn:hover  { border-color:var(--blue); color:var(--lm-text); }
+  .panel-btn.active { color:#fff; font-weight:600; border-color:transparent; }
+
+  /* Panel button active colors per mode */
+  .mode-coverage .btn-1.active,.mode-coverage .btn-6.active { background:var(--blue); }
+  .mode-coverage .btn-2.active { background:var(--accent-green); }
+  .mode-coverage .btn-3.active { background:var(--accent-teal); }
+  .mode-coverage .btn-4.active { background:var(--accent-red); }
+  .mode-coverage .btn-5.active { background:var(--accent-purple); }
+  .mode-temperature .btn-1.active,.mode-temperature .btn-5.active { background:var(--orange); }
+  .mode-temperature .btn-2.active { background:var(--accent-green); }
+  .mode-temperature .btn-3.active { background:var(--accent-teal); }
+  .mode-temperature .btn-4.active { background:var(--accent-red); }
+  .mode-temperature .btn-6.active { background:var(--accent-purple); }
+  .mode-sealevel .btn-1.active,.mode-sealevel .btn-5.active { background:var(--teal); }
+  .mode-sealevel .btn-2.active { background:var(--accent-green); }
+  .mode-sealevel .btn-3.active { background:var(--accent-green); }
+  .mode-sealevel .btn-4.active { background:var(--accent-red); }
+  .mode-sealevel .btn-6.active { background:var(--blue); }
+  .mode-triple .panel-nav   { display:none; }
+  .mode-aiinsight .panel-nav { display:none; }
+
+  /* ── Chart panel card ── */
+  .panel-card {
+    margin: 20px 40px;
+    border: 1px solid var(--lm-border); border-radius:12px;
+    overflow:hidden; background:var(--lm-surface);
+    box-shadow: var(--lm-shadow);
+  }
+  .panel-accent { height:4px; }
+  .mode-coverage .accent-1  { background:var(--blue); }
+  .mode-coverage .accent-2  { background:var(--accent-green); }
+  .mode-coverage .accent-3  { background:var(--accent-teal); }
+  .mode-coverage .accent-4  { background:var(--accent-red); }
+  .mode-coverage .accent-5  { background:var(--accent-purple); }
+  .mode-coverage .accent-6  { background:var(--blue); }
+  .mode-temperature .accent-1,.mode-temperature .accent-5 { background:var(--orange); }
+  .mode-temperature .accent-2 { background:var(--accent-green); }
+  .mode-temperature .accent-3 { background:var(--accent-teal); }
+  .mode-temperature .accent-4 { background:var(--accent-red); }
+  .mode-temperature .accent-6 { background:var(--accent-purple); }
+  .mode-sealevel .accent-1,.mode-sealevel .accent-5 { background:var(--teal); }
+  .mode-sealevel .accent-2,.mode-sealevel .accent-3 { background:var(--accent-green); }
+  .mode-sealevel .accent-4 { background:var(--accent-red); }
+  .mode-sealevel .accent-6 { background:var(--blue); }
+  .mode-triple .panel-accent,.mode-aiinsight .panel-accent { background:var(--purple); }
+
+  /* Chart area stays dark */
+  .chart-wrap {
+    padding:20px; background:var(--dm-bg);
+    min-height:280px; display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .chart-wrap img { width:100%; border-radius:6px; display:block; }
+  .loading { display:flex; align-items:center; gap:10px; color:var(--dm-muted); font-size:0.9rem; }
+  .spinner { width:18px; height:18px; border:2px solid var(--dm-border); border-top-color:var(--accent-blue); border-radius:50%; animation:spin 0.8s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .click-hint { position:absolute; bottom:16px; right:16px; background:rgba(13,17,23,0.85); border:1px solid var(--dm-border); border-radius:6px; padding:5px 12px; font-size:0.72rem; color:var(--dm-muted); pointer-events:none; }
+
+  /* Results table */
+  .table-section { padding:16px 20px 20px; }
+  .table-label { font-size:0.68rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--lm-muted); margin-bottom:10px; }
+  table.results { width:100%; border-collapse:collapse; font-size:0.84rem; }
+  table.results th { text-align:left; padding:8px 12px; background:var(--lm-bg); color:var(--lm-muted); font-size:0.72rem; font-weight:600; letter-spacing:0.04em; border-bottom:1px solid var(--lm-border); }
+  table.results td { padding:8px 12px; border-bottom:1px solid var(--lm-border); vertical-align:top; color:var(--lm-text); }
+  table.results tr:last-child td { border-bottom:none; }
+  table.results td:first-child { color:var(--lm-muted); font-size:0.78rem; white-space:nowrap; width:180px; }
+  table.results td:nth-child(2) { font-family:'SF Mono','Consolas',monospace; font-size:0.82rem; width:220px; font-weight:600; }
+  table.results tr:hover td { background:var(--lm-bg); }
+
+  /* ── AI Insights ── */
+  .ai-wrap { display:none; }
+  .ai-wrap.visible { display:block; }
+
+  .ai-header-bar {
+    background:var(--lm-surface); border-bottom:1px solid var(--lm-border);
+    padding:20px 40px 0;
+  }
+  .ai-header-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px; }
+  .ai-header-title { font-size:1rem; font-weight:700; color:var(--lm-text); }
+  .ai-header-sub { font-size:0.77rem; color:var(--lm-muted); margin-bottom:14px; }
+  .ai-tabs { display:flex; gap:0; }
+  .ai-tab { padding:10px 22px; background:none; border:none; border-bottom:3px solid transparent; color:var(--lm-muted); font-size:0.84rem; font-weight:500; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .ai-tab:hover { color:var(--lm-text); background:var(--lm-bg); }
+  .ai-tab.active { font-weight:700; }
+
+  .ai-body { padding:24px 40px 40px; }
+  .ai-panel { display:none; }
+  .ai-panel.active { display:block; }
+
+  /* KPI cards */
+  .ai-kpi-row { display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap; }
+  .ai-kpi-card { background:var(--lm-surface); border:1px solid var(--lm-border); border-radius:10px; padding:16px 20px; flex:1; min-width:120px; box-shadow:var(--lm-shadow); }
+  .ai-kpi-val { font-size:1.6rem; font-weight:800; line-height:1.1; margin-bottom:6px; }
+  .ai-kpi-lbl { font-size:0.68rem; color:var(--lm-muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .ai-badge { display:inline-flex; align-items:center; gap:4px; font-size:0.7rem; font-weight:600; padding:3px 10px; border-radius:20px; }
+  .badge-down    { background:#fff0ef; color:#c62828; border:1px solid #ffd0ce; }
+  .badge-up      { background:#edfaee; color:#1b5e20; border:1px solid #c8ecc9; }
+  .badge-neutral { background:#f3f0ff; color:#4a0099; border:1px solid #e0d7ff; }
+
+  /* Insight card */
+  .ai-insight-card { background:var(--lm-surface); border:1px solid var(--lm-border); border-radius:12px; padding:24px 28px; box-shadow:var(--lm-shadow); }
+  .ai-insight-label { font-size:0.68rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--lm-muted); margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+  .ai-insight-label::after { content:''; flex:1; height:1px; background:var(--lm-border); }
+  .ai-findings { display:flex; flex-direction:column; gap:8px; margin-bottom:18px; }
+  .ai-finding-item { display:flex; gap:10px; align-items:flex-start; font-size:0.92rem; line-height:1.4; color:#333; }
+  .ai-finding-dot { flex:0 0 auto; width:7px; height:7px; border-radius:50%; margin-top:6px; background:var(--blue); }
+  .ai-text { font-size:0.9rem; line-height:1.8; color:var(--lm-text); min-height:80px; }
+  .ai-idle { color:#aaa; font-style:italic; }
+  .ai-loading-light { display:flex; align-items:center; gap:10px; color:var(--lm-muted); font-size:0.85rem; }
+  .ai-spinner-light { width:16px; height:16px; border:2px solid var(--lm-border); border-top-color:var(--blue); border-radius:50%; animation:spin 0.8s linear infinite; }
+
+  /* AI chart layout */
+  .ai-main-row { display:flex; gap:16px; margin-bottom:16px; align-items:stretch; }
+  .ai-main-row-stack { flex-direction:column; }
+  .ai-main-row.ai-main-row-stack .ai-chart-card { flex:1 1 auto; max-width:none; }
+  .ai-sub-row  { display:flex; gap:16px; margin-bottom:8px; }
+  .ai-chart-card {
+    background:var(--lm-surface); border:1px solid var(--lm-border);
+    border-radius:12px; overflow:hidden; box-shadow:var(--lm-shadow);
+    flex:1;
+  }
+  .ai-main-row .ai-chart-card { flex:0 0 480px; max-width:480px; }
+  .ai-chart-label {
+    padding:12px 16px 8px; font-size:0.72rem; font-weight:700;
+    letter-spacing:0.06em; text-transform:uppercase; color:var(--lm-muted);
+    border-bottom:1px solid var(--lm-border);
+  }
+  .ai-chart-wrap {
+    background:#0d1117; min-height:160px;
+    display:flex; align-items:center; justify-content:center; padding:8px;
+  }
+  .ai-chart-loading { color:#8b949e; display:flex; align-items:center; gap:8px; font-size:0.8rem; }
+
+  /* ── Year Filter ── */
+  .year-filter-bar {
+    background:var(--lm-surface); border-bottom:1px solid var(--lm-border);
+    padding:10px 40px; display:flex; align-items:center; gap:16px;
+    flex-wrap:wrap;
+  }
+  .year-filter-label { font-size:0.78rem; font-weight:600; color:var(--lm-muted); white-space:nowrap; }
+  .year-select {
+    padding:6px 12px; border-radius:8px; border:1px solid var(--lm-border);
+    background:var(--lm-bg); color:var(--lm-text); font-size:0.82rem;
+    cursor:pointer; outline:none;
+  }
+  .year-select:focus { border-color:var(--blue); }
+  .year-filter-sep { color:var(--lm-muted); font-size:0.82rem; }
+  .year-filter-badge {
+    background:#e8f0fe; color:var(--blue); border:1px solid #c5d8fc;
+    border-radius:20px; padding:4px 12px; font-size:0.75rem; font-weight:600;
+    display:none;
+  }
+  .year-filter-badge.visible { display:inline-flex; align-items:center; gap:6px; }
+  .year-reset-btn {
+    background:none; border:none; color:var(--blue);
+    font-size:0.78rem; cursor:pointer; text-decoration:underline; padding:0;
+  }
+
+  /* ── AI Summary Cards ── */
+  .ai-summary-card {
+    background:#f0f7ff; border:1px solid #c5d8fc;
+    border-left:4px solid var(--blue);
+    border-radius:8px; padding:12px 16px; margin-top:10px;
+    font-size:0.83rem; line-height:1.65; color:#1a1a2e;
+  }
+  .ai-summary-card.orange { background:#fff4ee; border-left-color:var(--orange); border-color:#fdd5b8; color:#2d1200; }
+  .ai-summary-card.teal   { background:#e8f5f3; border-left-color:var(--teal);   border-color:#b2dfdb; color:#00251a; }
+  .ai-summary-card.purple { background:#f5f0ff; border-left-color:var(--purple); border-color:#d1c4e9; color:#1a0050; }
+  .ai-summary-label { font-size:0.67rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--lm-muted); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .ai-summary-text { color:inherit; }
+  .ai-summary-loading { color:var(--lm-muted); font-style:italic; font-size:0.8rem; }
+
+  /* ── Modal ── */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000; align-items:center; justify-content:center; }
+  .modal-overlay.visible { display:flex; }
+  .modal-card { background:var(--lm-surface); border:1px solid var(--lm-border); border-radius:12px; max-width:820px; width:90%; max-height:90vh; overflow:auto; padding:24px; position:relative; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+  .modal-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; }
+  .modal-title { font-size:1rem; font-weight:700; color:var(--lm-text); }
+  .modal-meta  { font-size:0.78rem; color:var(--lm-muted); margin-top:4px; }
+  .modal-close { background:none; border:1px solid var(--lm-border); border-radius:6px; color:var(--lm-muted); cursor:pointer; padding:4px 10px; font-size:0.85rem; }
+  .modal-img { width:100%; border-radius:8px; display:block; }
+  .modal-loading { text-align:center; padding:40px; color:var(--lm-muted); }
+</style>
+</head>
+<body>
+
+<!-- Banner -->
+<div class="banner" id="banner">
+  <div class="banner-text"><div class="banner-dot"></div>New satellite image detected — dashboard updated</div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="banner-btn" onclick="reloadPanel()">Refresh Dashboard</button>
+    <button class="banner-dismiss" onclick="document.getElementById('banner').classList.remove('visible')">&#x2715;</button>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">&#127956;</div>
+    <div>
+      <div class="header-title" id="header-title">Melt Analysis Dashboard</div>
+      <div class="header-sub" id="header-sub">NASA Satellite Imagery &middot; 9-Process Pipeline &middot; loading&hellip;</div>
+    </div>
+  </div>
+  <div class="header-meta">Last computed<br><span id="computed-at">{{ computed_at }}</span></div>
+</div>
+
+<!-- Top nav -->
+<div class="top-nav">
+  <div class="mode-nav">
+    <button class="mode-btn active-coverage" id="btn-coverage"     onclick="switchMode('coverage')">&#127956; Glacier Coverage</button>
+    <button class="mode-btn"                 id="btn-temperature"  onclick="switchMode('temperature')">&#127777; Ocean Temperature</button>
+    <button class="mode-btn"                 id="btn-sealevel"     onclick="switchMode('sealevel')" style="color:var(--teal)">&#127754; Sea Level Anomaly</button>
+  </div>
+  <div class="right-nav">
+    <button class="corr-btn" id="btn-triple"    onclick="switchMode('triple')">&#128201; 3-Signal Correlation</button>
+    <button class="ai-btn"   id="btn-aiinsight" onclick="switchMode('aiinsight')">&#129504; AI Insights</button>
+  </div>
+</div>
+<div class="mode-label" id="mode-label">Glacier Coverage Analysis</div>
+
+<!-- Year Range Filter -->
+<div class="year-filter-bar" id="year-filter-bar">
+  <span class="year-filter-label">&#128197; Year Range:</span>
+  <select class="year-select" id="filter-from" onchange="applyYearFilter()">
+    <option value="">From</option>
+  </select>
+  <span class="year-filter-sep">&#8594;</span>
+  <select class="year-select" id="filter-to" onchange="applyYearFilter()">
+    <option value="">To</option>
+  </select>
+  <div class="year-filter-badge" id="filter-badge">
+    <span id="filter-badge-text">Filtered</span>
+    <button class="year-reset-btn" onclick="resetYearFilter()">&#x2715; Reset</button>
+  </div>
+</div>
+
+<!-- Panel buttons -->
+<nav class="panel-nav mode-coverage" id="panel-nav">
+  <button class="panel-btn btn-1 active" onclick="switchPanel(1)">Panel 1 &mdash; Over Time</button>
+  <button class="panel-btn btn-2"        onclick="switchPanel(2)">Panel 2 &mdash; YOY Change</button>
+  <button class="panel-btn btn-3"        onclick="switchPanel(3)">Panel 3 &mdash; Rolling Avg</button>
+  <button class="panel-btn btn-4"        onclick="switchPanel(4)">Panel 4 &mdash; Projection</button>
+  <button class="panel-btn btn-5"        onclick="switchPanel(5)">Panel 5 &mdash; Distribution</button>
+  <button class="panel-btn btn-6"        onclick="switchPanel(6)">Panel 6 &mdash; Cumulative</button>
+</nav>
+
+<!-- Panel card (dark chart area) -->
+<div class="panel-card mode-coverage" id="panel-card">
+  <div class="panel-accent accent-1" id="panel-accent"></div>
+  <div class="chart-wrap" id="chart-wrap">
+    <div class="loading" id="loading"><div class="spinner"></div> Loading...</div>
+    <img id="chart-img" src="" alt="" style="display:none">
+    <div class="click-hint" id="click-hint" style="display:none">&#128247; Click any year dot to view satellite image</div>
+  </div>
+  <div class="table-section">
+    <div class="table-label" id="table-label">Panel Results</div>
+    <table class="results">
+      <thead><tr><th>Metric</th><th>Value</th><th>What it means</th></tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── AI Insights (white) ── -->
+<div class="ai-wrap" id="ai-wrap">
+  <div class="ai-header-bar">
+    <div class="ai-header-top">
+      <div>
+        <div class="ai-header-title">&#129504; AI Insights &mdash; Gangotri Glacier Melt Analysis</div>
+        <div class="ai-header-sub">Auto-generated analysis &middot; Updates automatically when new satellite data is added &middot; <span id="ai-computed-at" style="color:var(--blue);font-weight:600"></span></div>
+      </div>
+      <div id="ai-status" style="display:none"></div>
+    </div>
+    <div class="ai-tabs">
+      <button class="ai-tab active" id="ai-tab-cov"  onclick="switchAiTab('cov')"  style="color:var(--blue);border-bottom-color:var(--blue)">&#127956; Glacier Coverage</button>
+      <button class="ai-tab"        id="ai-tab-tmp"  onclick="switchAiTab('tmp')">&#127777; Ocean Temperature</button>
+      <button class="ai-tab"        id="ai-tab-sea"  onclick="switchAiTab('sea')">&#127754; Sea Level Anomaly</button>
+      <button class="ai-tab"        id="ai-tab-corr" onclick="switchAiTab('corr')">&#128201; 3-Signal Correlation</button>
+    </div>
+  </div>
+
+  <div class="ai-body">
+
+    <!-- ── Coverage Panel ── -->
+    <div class="ai-panel active" id="ai-panel-cov">
+      <!-- KPIs -->
+      <div class="ai-kpi-row">
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-cov-cur" style="color:var(--blue)">—</div><div class="ai-kpi-lbl">Current Coverage</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-cov-rate" style="color:var(--red)">—</div><div class="ai-kpi-lbl">Change Per Year</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-cov-melt" style="color:var(--orange)">—</div><div class="ai-kpi-lbl">Projected Melt Year</div></div>
+        <div class="ai-kpi-card">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="ai-kpi-val" id="ai-cov-chg" style="color:#333">—</div>
+            <div class="ai-badge badge-down" id="ai-cov-badge">&#9660;</div>
+          </div>
+          <div class="ai-kpi-lbl year-range-lbl">Total Change 2010–2025</div>
+        </div>
+      </div>
+      <!-- Main chart + AI text side by side -->
+      <div class="ai-main-row">
+        <div class="ai-chart-card">
+          <div class="ai-chart-label" id="ai-label-cov1">Coverage Trend 2010–2025</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-cov1" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card" id="ai-sum-cov1"><div class="ai-summary-loading">&#129504; Generating chart insight...</div></div>
+        </div>
+        <div class="ai-insight-card" style="flex:1">
+          <div class="ai-findings" id="ai-findings-cov"></div>
+          <div class="ai-insight-label">AI Analysis — Glacier Coverage</div>
+          <div class="ai-text" id="ai-text-cov"><div class="ai-loading-light"><div class="ai-spinner-light"></div>Generating analysis...</div></div>
+        </div>
+      </div>
+      <!-- Supporting charts row -->
+      <div class="ai-sub-row">
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">Year-over-Year Change</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-cov2" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card" id="ai-sum-cov2"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">3-Year Rolling Average</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-cov3" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card" id="ai-sum-cov3"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">Melt Year Projection</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-cov4" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card" id="ai-sum-cov4"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Temperature Panel ── -->
+    <div class="ai-panel" id="ai-panel-tmp">
+      <div class="ai-kpi-row">
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-tmp-cur" style="color:var(--orange)">—</div><div class="ai-kpi-lbl">Current Index (0–100)</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-tmp-rate" style="color:var(--red)">—</div><div class="ai-kpi-lbl">Change Per Year</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-tmp-min" style="color:#1565c0">—</div><div class="ai-kpi-lbl">Coolest Year</div></div>
+        <div class="ai-kpi-card">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="ai-kpi-val" id="ai-tmp-chg" style="color:#333">—</div>
+            <div class="ai-badge badge-down" id="ai-tmp-badge">&#9660;</div>
+          </div>
+          <div class="ai-kpi-lbl year-range-lbl">Total Change 2010–2025</div>
+        </div>
+      </div>
+      <div class="ai-main-row">
+        <div class="ai-chart-card">
+          <div class="ai-chart-label" id="ai-label-tmp1">Temperature Index 2010–2025</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-tmp1" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card orange" id="ai-sum-tmp1"><div class="ai-summary-loading">&#129504; Generating chart insight...</div></div>
+        </div>
+        <div class="ai-insight-card" style="flex:1">
+          <div class="ai-findings" id="ai-findings-tmp"></div>
+          <div class="ai-insight-label">AI Analysis — Ocean Temperature</div>
+          <div class="ai-text" id="ai-text-tmp"><div class="ai-loading-light"><div class="ai-spinner-light"></div>Generating analysis...</div></div>
+        </div>
+      </div>
+      <div class="ai-sub-row">
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">Year-over-Year Change</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-tmp2" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card orange" id="ai-sum-tmp2"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">3-Year Rolling Average</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-tmp3" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card orange" id="ai-sum-tmp3"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">Temperature Projection</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-tmp4" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card orange" id="ai-sum-tmp4"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Sea Level Panel ── -->
+    <div class="ai-panel" id="ai-panel-sea">
+      <div class="ai-kpi-row">
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-sea-cur" style="color:var(--teal)">—</div><div class="ai-kpi-lbl">Current SSHA Index</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-sea-rate" style="color:var(--red)">—</div><div class="ai-kpi-lbl">Change Per Year</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-sea-max" style="color:var(--teal)">—</div><div class="ai-kpi-lbl">Peak Year</div></div>
+        <div class="ai-kpi-card">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="ai-kpi-val" id="ai-sea-chg" style="color:#333">—</div>
+            <div class="ai-badge badge-down" id="ai-sea-badge">&#9660;</div>
+          </div>
+          <div class="ai-kpi-lbl year-range-lbl">Total Change 2010–2025</div>
+        </div>
+      </div>
+      <div class="ai-main-row">
+        <div class="ai-chart-card">
+          <div class="ai-chart-label" id="ai-label-sea1">SSHA Index 2010–2025</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-sea1" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card teal" id="ai-sum-sea1"><div class="ai-summary-loading">&#129504; Generating chart insight...</div></div>
+        </div>
+        <div class="ai-insight-card" style="flex:1">
+          <div class="ai-findings" id="ai-findings-sea"></div>
+          <div class="ai-insight-label">AI Analysis — Sea Level Anomaly</div>
+          <div class="ai-text" id="ai-text-sea"><div class="ai-loading-light"><div class="ai-spinner-light"></div>Generating analysis...</div></div>
+        </div>
+      </div>
+      <div class="ai-sub-row">
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">Year-over-Year Change</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-sea2" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card teal" id="ai-sum-sea2"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">3-Year Rolling Average</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-sea3" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card teal" id="ai-sum-sea3"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">SSHA Projection</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-sea4" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card teal" id="ai-sum-sea4"><div class="ai-summary-loading">&#129504; Generating...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Correlation Panel ── -->
+    <div class="ai-panel" id="ai-panel-corr">
+      <div class="ai-kpi-row">
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-corr-ct" style="color:var(--blue)">—</div><div class="ai-kpi-lbl">Coverage &times; Temperature r</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-corr-cs" style="color:var(--teal)">—</div><div class="ai-kpi-lbl">Coverage &times; Sea Level r</div></div>
+        <div class="ai-kpi-card"><div class="ai-kpi-val" id="ai-corr-ts" style="color:var(--orange)">—</div><div class="ai-kpi-lbl">Temperature &times; Sea Level r</div></div>
+        <div class="ai-kpi-card">
+          <div class="ai-badge badge-neutral" id="ai-corr-badge" style="font-size:0.75rem">&#128200; —</div>
+          <div class="ai-kpi-lbl" style="margin-top:8px">Strongest Correlated Pair</div>
+        </div>
+      </div>
+      <div class="ai-main-row ai-main-row-stack">
+        <div class="ai-chart-card">
+          <div class="ai-chart-label">3-Signal Correlation Chart</div>
+          <div class="ai-chart-wrap"><div class="ai-chart-loading"><div class="ai-spinner-light"></div></div><img id="ai-img-corr" style="display:none;width:100%;border-radius:6px"></div>
+          <div class="ai-summary-card purple" id="ai-sum-corr"><div class="ai-summary-loading">&#129504; Generating chart insight...</div></div>
+        </div>
+        <div class="ai-insight-card" style="flex:1">
+          <div class="ai-findings" id="ai-findings-corr"></div>
+          <div class="ai-insight-label">AI Analysis — 3-Signal Correlation</div>
+          <div class="ai-text" id="ai-text-corr"><div class="ai-loading-light"><div class="ai-spinner-light"></div>Generating analysis...</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="sat-modal" onclick="closeModal(event)">
+  <div class="modal-card" id="modal-card">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-title">Satellite Image</div>
+        <div class="modal-meta"  id="modal-meta"></div>
+      </div>
+      <button class="modal-close" onclick="closeModalDirect()">Close &#x2715;</button>
+    </div>
+    <div id="modal-body"><div class="modal-loading">Loading satellite image...</div></div>
+  </div>
+</div>
+
+<script>
+var currentPanel=0, currentMode='coverage';
+var clickData={}, tempClickData={}, seaClickData={}, corrClickData={};
+var accentMap={1:'accent-1',2:'accent-2',3:'accent-3',4:'accent-4',5:'accent-5',6:'accent-6'};
+var panelLabels={
+  coverage:   ['Panel 1 &mdash; Over Time','Panel 2 &mdash; YOY Change','Panel 3 &mdash; Rolling Avg','Panel 4 &mdash; Melt Projection','Panel 5 &mdash; Distribution','Panel 6 &mdash; Cumulative Loss'],
+  temperature:['Panel 1 &mdash; Temp Over Time','Panel 2 &mdash; YOY Change','Panel 3 &mdash; Rolling Avg','Panel 4 &mdash; Projection','Panel 5 &mdash; Distribution','Panel 6 &mdash; Cumulative Change'],
+  sealevel:   ['Panel 1 &mdash; SSHA Over Time','Panel 2 &mdash; YOY Change','Panel 3 &mdash; Rolling Avg','Panel 4 &mdash; Projection','Panel 5 &mdash; Distribution','Panel 6 &mdash; Cumulative Change']
+};
+
+// ── Mode switching ────────────────────────────────────────────────────────────
+function switchMode(mode) {
+  if (mode===currentMode) return;
+  currentMode=mode;
+
+  var nav  = document.getElementById('panel-nav');
+  var card = document.getElementById('panel-card');
+  var ai   = document.getElementById('ai-wrap');
+
+  // Button states
+  document.getElementById('btn-coverage').className    = 'mode-btn' + (mode==='coverage'    ?' active-coverage':'');
+  document.getElementById('btn-temperature').className = 'mode-btn' + (mode==='temperature' ?' active-temperature':'');
+  document.getElementById('btn-sealevel').className    = 'mode-btn' + (mode==='sealevel'    ?' active-sealevel':'') + (mode!=='coverage'&&mode!=='temperature'&&mode!=='sealevel'?'':' mode-btn');
+  document.getElementById('btn-sealevel').style.color  = mode==='sealevel' ? '' : 'var(--teal)';
+  document.getElementById('btn-triple').className      = 'corr-btn' + (mode==='triple'     ?' active':'');
+  document.getElementById('btn-aiinsight').className   = 'ai-btn'   + (mode==='aiinsight'  ?' active':'');
+
+  // Mode label
+  var labels={coverage:'Glacier Coverage Analysis',temperature:'Ocean Temperature Analysis',sealevel:'Sea Level Anomaly Analysis',triple:'3-Signal Correlation',aiinsight:'AI Insights'};
+  document.getElementById('mode-label').textContent = labels[mode]||'';
+
+  // Show/hide AI wrap and panel card
+  ai.classList.toggle('visible', mode==='aiinsight');
+  card.style.display  = mode==='aiinsight' ? 'none' : 'block';
+
+  if (mode==='aiinsight') {
+    nav.style.display='none';
+    nav.className='panel-nav mode-aiinsight';
+    document.getElementById('year-filter-bar').style.display='flex';
+    if (!ai.dataset.loaded) { startAiInsights(); ai.dataset.loaded='1'; }
+    return;
+  }
+
+  if (mode==='triple') {
+    nav.style.display='none';
+    nav.className='panel-nav mode-triple';
+    document.getElementById('year-filter-bar').style.display='none';
+    card.className='panel-card mode-triple';
+    document.getElementById('panel-accent').className='panel-accent';
+    document.getElementById('click-hint').innerHTML='&#128247; Click any year dot to compare glacier &amp; ocean images side by side';
+    document.getElementById('click-hint').style.display='block';
+    document.getElementById('table-label').textContent='3-Signal Correlation Results';
+    loadPanel('/triple_correlation');
+    return;
+  }
+
+  document.getElementById('year-filter-bar').style.display='flex';
+  nav.style.display='flex';
+  nav.className='panel-nav mode-'+mode;
+  card.className='panel-card mode-'+mode;
+  document.getElementById('table-label').textContent='Panel Results';
+  var btns=document.querySelectorAll('.panel-btn');
+  for(var i=0;i<btns.length;i++) btns[i].innerHTML=panelLabels[mode][i];
+  var p=currentPanel; currentPanel=0; switchPanel(p||1);
+}
+
+// ── Panel switching ───────────────────────────────────────────────────────────
+function switchPanel(n) {
+  if(n===currentPanel) return;
+  currentPanel=n;
+  var btns=document.querySelectorAll('.panel-btn');
+  for(var i=0;i<btns.length;i++) btns[i].classList.toggle('active',i===n-1);
+  document.getElementById('panel-accent').className='panel-accent '+accentMap[n];
+  var hint=document.getElementById('click-hint');
+  hint.style.display=(n===1&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel'))?'block':'none';
+  if(n===1&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel'))
+    hint.innerHTML='&#128247; Click any year dot to view satellite image';
+  var routeMap={coverage:'/panel/',temperature:'/temp_panel/',sealevel:'/sealevel_panel/'};
+  loadPanel((routeMap[currentMode]||'/panel/')+n);
+}
+
+function loadPanel(route) {
+  // Append year filter params if active
+  var filterParams = buildFilterParams();
+  if (filterParams && route.indexOf('triple') === -1) {
+    route = route + filterParams;
+  }
+  document.getElementById('loading').style.display='flex';
+  document.getElementById('chart-img').style.display='none';
+  document.getElementById('table-body').innerHTML='';
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET',route,true);
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState===4&&xhr.status===200){
+      var data=JSON.parse(xhr.responseText);
+      var img=document.getElementById('chart-img');
+      img.onload=function(){
+        document.getElementById('loading').style.display='none';
+        img.style.display='block';
+        if(currentPanel===1&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel')){img.style.cursor='crosshair';img.onclick=handleChartClick;}
+        else if(currentMode==='triple'){img.style.cursor='crosshair';img.onclick=handleTripleClick;}
+        else{img.style.cursor='';img.onclick=null;}
+      };
+      img.src='data:image/png;base64,'+data.chart;
+      var rows='';
+      for(var i=0;i<data.table.length;i++)
+        rows+='<tr><td>'+data.table[i][0]+'</td><td>'+data.table[i][1]+'</td><td>'+data.table[i][2]+'</td></tr>';
+      document.getElementById('table-body').innerHTML=rows;
+    }
+  };
+  xhr.send();
+}
+
+// ── Click handlers ────────────────────────────────────────────────────────────
+function handleChartClick(event){
+  var img=document.getElementById('chart-img');
+  var rect=img.getBoundingClientRect();
+  var xRatio=(event.clientX-rect.left)/rect.width;
+  var plotStart=0.10,plotEnd=0.97;
+  var plotRatio=Math.max(0,Math.min(1,(xRatio-plotStart)/(plotEnd-plotStart)));
+  var data=currentMode==='temperature'?tempClickData:currentMode==='sealevel'?seaClickData:clickData;
+  // Filter years to match active year filter so x-mapping aligns with chart
+  var years=Object.keys(data).map(Number).sort().filter(function(y){
+    return (!filterFromYear || y >= filterFromYear) && (!filterToYear || y <= filterToYear);
+  });
+  var year=years[Math.round(plotRatio*(years.length-1))];
+  if(year&&data[year]) openSatelliteModal(year,data[year]);
+}
+
+function handleTripleClick(event){
+  var img=document.getElementById('chart-img');
+  var rect=img.getBoundingClientRect();
+  var xRatio=(event.clientX-rect.left)/rect.width;
+  var plotStart=0.10,plotEnd=0.97;
+  var plotRatio=Math.max(0,Math.min(1,(xRatio-plotStart)/(plotEnd-plotStart)));
+  var allYears=Object.keys(corrClickData).map(Number).sort();
+  var year=allYears[Math.round(plotRatio*(allYears.length-1))];
+  if(year&&corrClickData[year]) openTripleModal(year,corrClickData[year]);
+}
+
+function openTripleModal(year,data){
+  var glacier=data.glacier,ocean=data.temp;
+  document.getElementById('modal-title').textContent=year+(glacier?' '+glacier.month:'')+' — Glacier & Ocean Comparison';
+  document.getElementById('modal-meta').textContent=(glacier?'Glacier: '+glacier.coverage+'%  Label: '+glacier.label:'')+( ocean?'   |   Ocean Temp: '+ocean.temperature_index:'');
+  document.getElementById('sat-modal').classList.add('visible');
+  var body=document.getElementById('modal-body');
+  body.innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;">'
+    +'<div style="flex:1;min-width:200px;"><div style="font-size:0.78rem;color:var(--blue);margin-bottom:6px;font-weight:700;">&#127956; Gangotri Glacier</div><div id="modal-glacier-img"><div class="modal-loading">Loading...</div></div></div>'
+    +'<div style="flex:1;min-width:200px;"><div style="font-size:0.78rem;color:var(--orange);margin-bottom:6px;font-weight:700;">&#127754; Bay of Bengal</div><div id="modal-ocean-img"><div class="modal-loading">Loading...</div></div></div>'
+    +'</div>';
+  if(glacier){var x1=new XMLHttpRequest();x1.open('GET','/satellite_image/'+encodeURIComponent(glacier.path),true);x1.onreadystatechange=function(){if(x1.readyState===4&&x1.status===200){var d=JSON.parse(x1.responseText);document.getElementById('modal-glacier-img').innerHTML='<img class="modal-img" src="data:image/jpeg;base64,'+d.image+'">';}};x1.send();}
+  if(ocean){var x2=new XMLHttpRequest();x2.open('GET','/satellite_image/'+encodeURIComponent(ocean.path),true);x2.onreadystatechange=function(){if(x2.readyState===4&&x2.status===200){var d=JSON.parse(x2.responseText);document.getElementById('modal-ocean-img').innerHTML='<img class="modal-img" src="data:image/jpeg;base64,'+d.image+'">';}};x2.send();}
+}
+
+function openSatelliteModal(year,info){
+  var isSea=info.type==='sea_level',isTemp=info.type==='bay_of_bengal';
+  var loc=isSea?'Bay of Bengal (Sea Level)':isTemp?'Bay of Bengal (Temperature)':'Gangotri Glacier';
+  document.getElementById('modal-title').textContent=year+' '+info.month+' — '+loc;
+  document.getElementById('modal-meta').textContent=(isTemp||isSea)?'Temp Index: '+info.temperature_index+'  |  Mean R: '+info.mean_R+'  |  Ocean px: '+(info.ocean_pixels||0).toLocaleString():'Coverage: '+info.coverage+'%  |  Cloud: '+info.cloud+'%  |  Label: '+info.label;
+  document.getElementById('sat-modal').classList.add('visible');
+  document.getElementById('modal-body').innerHTML='<div class="modal-loading">Loading satellite image...</div>';
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET','/satellite_image/'+encodeURIComponent(info.path),true);
+  xhr.onreadystatechange=function(){if(xhr.readyState===4&&xhr.status===200){var d=JSON.parse(xhr.responseText);document.getElementById('modal-body').innerHTML='<img class="modal-img" src="data:image/jpeg;base64,'+d.image+'" alt="Satellite image '+year+'">';}else if(xhr.readyState===4){document.getElementById('modal-body').innerHTML='<div class="modal-loading" style="color:var(--red)">Could not load image.</div>';}};
+  xhr.send();
+}
+
+function closeModal(e){if(e.target===document.getElementById('sat-modal'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('sat-modal').classList.remove('visible');}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModalDirect();});
+
+// ── Click data loading ────────────────────────────────────────────────────────
+function loadClickData(){var x=new XMLHttpRequest();x.open('GET','/panel1_click_data',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200)clickData=JSON.parse(x.responseText);};x.send();}
+function loadTempClickData(){var x=new XMLHttpRequest();x.open('GET','/temp_panel1_click_data',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200)tempClickData=JSON.parse(x.responseText);};x.send();}
+function loadSeaClickData(){var x=new XMLHttpRequest();x.open('GET','/sealevel_panel1_click_data',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200)seaClickData=JSON.parse(x.responseText);};x.send();}
+function loadCorrClickData(){
+  var gDone=false,tDone=false,gData={},tData={};
+  function merge(){if(!gDone||!tDone)return;var all={};Object.keys(gData).forEach(function(y){all[y]=1;});Object.keys(tData).forEach(function(y){all[y]=1;});Object.keys(all).forEach(function(y){corrClickData[y]={glacier:gData[y]||null,temp:tData[y]||null};});}
+  var x1=new XMLHttpRequest();x1.open('GET','/all_years_click_data',true);x1.onreadystatechange=function(){if(x1.readyState===4&&x1.status===200){gData=JSON.parse(x1.responseText);gDone=true;merge();}};x1.send();
+  var x2=new XMLHttpRequest();x2.open('GET','/temp_panel1_click_data',true);x2.onreadystatechange=function(){if(x2.readyState===4&&x2.status===200){tData=JSON.parse(x2.responseText);tDone=true;merge();}};x2.send();
+}
+
+// ── Reload + polling ──────────────────────────────────────────────────────────
+function reloadPanel(){document.getElementById('banner').classList.remove('visible');updateHeaderInfo();populateYearDropdowns();var p=currentPanel;currentPanel=0;switchPanel(p);}
+function pollStatus(){var x=new XMLHttpRequest();x.open('GET','/status',true);x.onreadystatechange=function(){if(x.readyState===4&&x.status===200){var d=JSON.parse(x.responseText);if(d.new_image)document.getElementById('banner').classList.add('visible');}};x.send();}
+
+// ── AI Insights ───────────────────────────────────────────────────────────────
+var aiData=null, aiKey='', aiProvider='';
+var currentAiTab='cov';
+var aiTabAccents={cov:'var(--blue)',tmp:'var(--orange)',sea:'var(--teal)',corr:'var(--purple)'};
+var aiTabColorHex={cov:'#1a73e8',tmp:'#e65100',sea:'#00695c',corr:'#6200ea'};
+
+function switchAiTab(tab){
+  currentAiTab=tab;
+  ['cov','tmp','sea','corr'].forEach(function(k){
+    var t=document.getElementById('ai-tab-'+k);
+    var p=document.getElementById('ai-panel-'+k);
+    var active=k===tab;
+    t.classList.toggle('active',active);
+    t.style.color=active?aiTabColorHex[k]:'var(--lm-muted)';
+    t.style.borderBottomColor=active?aiTabColorHex[k]:'transparent';
+    p.classList.toggle('active',active);
+  });
+}
+
+function resetAiPanels() {
+  // Reset all AI text and chart images back to loading state
+  var sections = ['cov','tmp','sea','corr'];
+  sections.forEach(function(s) {
+    var el = document.getElementById('ai-text-' + s);
+    if (el) el.innerHTML = '<div class="ai-loading-light"><div class="ai-spinner-light"></div>Generating analysis...</div>';
+  });
+  // Reset chart images
+  var imgIds = ['cov1','cov2','cov3','cov4','tmp1','tmp2','tmp3','tmp4','sea1','sea2','sea3','sea4','corr'];
+  imgIds.forEach(function(id) {
+    var img = document.getElementById('ai-img-' + id);
+    if (img) { img.style.display='none'; img.src=''; }
+    var wrap = img && img.parentElement;
+    if (wrap) {
+      var loading = wrap.querySelector('.ai-chart-loading');
+      if (loading) loading.style.display='flex';
+    }
+  });
+  // Reset summary cards
+  var sumIds = ['cov1','cov2','cov3','cov4','tmp1','tmp2','tmp3','tmp4','sea1','sea2','sea3','sea4','corr'];
+  sumIds.forEach(function(id) {
+    var el = document.getElementById('ai-sum-' + id);
+    if (el) { el.style.display=''; el.innerHTML='<div class="ai-summary-loading">&#129504; Generating...</div>'; }
+  });
+  // Reset KPIs
+  ['ai-cov-cur','ai-cov-rate','ai-cov-melt','ai-cov-chg',
+   'ai-tmp-cur','ai-tmp-rate','ai-tmp-min','ai-tmp-chg',
+   'ai-sea-cur','ai-sea-rate','ai-sea-max','ai-sea-chg',
+   'ai-corr-ct','ai-corr-cs','ai-corr-ts'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = '—';
+  });
+  updateYearLabels();
+}
+
+function updateYearLabels(){
+  var yr = (filterFromYear||2010) + '–' + (filterToYear||2025);
+  // Update chart labels in AI Insights
+  var labelMap = {
+    'ai-label-cov1': 'Coverage Trend '    + yr,
+    'ai-label-tmp1': 'Temperature Index ' + yr,
+    'ai-label-sea1': 'SSHA Index '        + yr,
+  };
+  Object.keys(labelMap).forEach(function(id){
+    var el=document.getElementById(id); if(el) el.textContent=labelMap[id];
+  });
+  // Update all KPI "Total Change" labels
+  document.querySelectorAll('.year-range-lbl').forEach(function(el){
+    el.textContent = 'Total Change ' + yr;
+  });
+}
+
+function startAiInsights(){
+  updateYearLabels();
+  // Step 1: Load KPI summary data + API key in parallel
+  var dataLoaded=false, keyLoaded=false;
+
+  function tryGenerate(){
+    if(!dataLoaded||!keyLoaded) return;
+    populateKPIs(aiData);
+    // Step 2: Fetch all 6 panels for each signal to get the full table data
+    // then build a rich prompt from everything displayed on the page
+    fetchAllPanelsAndGenerate();
+  }
+
+  var aiRoute = '/ai_insights' + buildFilterParams();
+  var x1=new XMLHttpRequest();x1.open('GET',aiRoute,true);
+  x1.onreadystatechange=function(){if(x1.readyState===4&&x1.status===200){aiData=JSON.parse(x1.responseText);dataLoaded=true;tryGenerate();}};
+  x1.send();
+
+  var x2=new XMLHttpRequest();x2.open('GET','/ai_key',true);
+  x2.onreadystatechange=function(){if(x2.readyState===4&&x2.status===200){var d=JSON.parse(x2.responseText);aiKey=d.key;aiProvider=d.provider||'';keyLoaded=true;tryGenerate();}};
+  x2.send();
+}
+
+function fetchAllPanelsAndGenerate(){
+  var panelData = {coverage:{}, temperature:{}, sealevel:{}};
+  var totalNeeded = 6+6+6+1;
+  var totalDone   = 0;
+
+  function onDone(){
+    totalDone++;
+    if(totalDone < totalNeeded) return;
+    // Fire together — trimmed prompts (panels 1-2 only) and lower max_tokens
+    // caps keep total usage for all 5 calls comfortably under the 6000 TPM
+    // free-tier budget, so no visible one-by-one stagger is needed. The 429
+    // retry logic in each call is kept as a safety net for edge cases.
+    generateInsightAuto('cov',  buildCloudPrompt('Glacier Coverage',   panelData.coverage), 300, buildFallbackSentence('coverage'));
+    generateInsightAuto('tmp',  buildCloudPrompt('Ocean Temperature',  panelData.temperature), 300, buildFallbackSentence('temperature'));
+    generateInsightAuto('sea',  buildCloudPrompt('Sea Level Anomaly',  panelData.sealevel), 300, buildFallbackSentence('sealevel'));
+    // Correlation prompt asks for 4-5 sentences — needs more headroom than
+    // the others or the model gets cut off mid-sentence.
+    generateInsightAuto('corr', buildCorrCloudPrompt(panelData), 450, buildFallbackSentence('correlation'));
+    generateChartSummaries(panelData);
+  }
+
+  // Deterministic, always-available fallback built straight from the
+  // backend-computed KPI numbers (aiData) — used whenever the LLM call
+  // fails or returns unusable text, so the card never dead-ends on a
+  // generic "insufficient data" message.
+  function buildFallbackSentence(section){
+    if (!aiData) return 'Insufficient data for this time range.';
+    if (section === 'coverage' && aiData.coverage) {
+      var c = aiData.coverage;
+      return 'Glacier coverage moved from ' + c.first_value + '% in ' + c.first_year +
+             ' to ' + c.last_value + '% in ' + c.last_year + ', a trend of ' + c.trend_per_yr +
+             '%/yr' + (c.melt_year ? ' with a projected melt year of ' + c.melt_year : '') + '.';
+    }
+    if (section === 'temperature' && aiData.temperature) {
+      var t = aiData.temperature;
+      return 'Ocean temperature index moved from ' + t.first_value + ' in ' + t.first_year +
+             ' to ' + t.last_value + ' in ' + t.last_year + ', a trend of ' + t.trend_per_yr + '/yr.';
+    }
+    if (section === 'sealevel' && aiData.sealevel) {
+      var s = aiData.sealevel;
+      return 'Sea level anomaly index moved from ' + s.first_value + '% in ' + s.first_year +
+             ' to ' + s.last_value + '% in ' + s.last_year + ', a trend of ' + s.trend_per_yr + '%/yr.';
+    }
+    if (section === 'correlation' && aiData.correlation) {
+      var r = aiData.correlation;
+      return 'Correlation over this period: Coverage\u2013Temperature r=' + r.r_coverage_temperature +
+             ', Coverage\u2013Sea Level r=' + r.r_coverage_sealevel + ', Temperature\u2013Sea Level r=' +
+             r.r_temperature_sealevel + '. Strongest relationship: ' + r.strongest_pair + '.';
+    }
+    return 'Insufficient data for this time range.';
+  }
+
+  function fetchPanel(route, signal, panel, imgId) {
+    var fp = buildFilterParams();
+    if (fp && route.indexOf('triple') === -1) route += fp;
+    var x=new XMLHttpRequest();
+    x.open('GET', route, true);
+    x.onreadystatechange=function(){
+      if(x.readyState===4&&x.status===200){
+        var d=JSON.parse(x.responseText);
+        panelData[signal]['panel'+panel] = d.table;
+        // Embed chart image if imgId provided
+        if(imgId && d.chart){
+          var img=document.getElementById(imgId);
+          if(img){
+            img.src='data:image/png;base64,'+d.chart;
+            img.style.display='block';
+            var wrap=img.parentElement;
+            var loading=wrap.querySelector('.ai-chart-loading');
+            if(loading) loading.style.display='none';
+          }
+        }
+        onDone();
+      } else if(x.readyState===4){ panelData[signal]['panel'+panel]=[]; onDone(); }
+    };
+    x.send();
+  }
+
+  // Coverage panels — embed panels 1,2,3,4 as charts
+  fetchPanel('/panel/1','coverage',1,'ai-img-cov1');
+  fetchPanel('/panel/2','coverage',2,'ai-img-cov2');
+  fetchPanel('/panel/3','coverage',3,'ai-img-cov3');
+  fetchPanel('/panel/4','coverage',4,'ai-img-cov4');
+  fetchPanel('/panel/5','coverage',5,null);
+  fetchPanel('/panel/6','coverage',6,null);
+
+  // Temperature panels
+  fetchPanel('/temp_panel/1','temperature',1,'ai-img-tmp1');
+  fetchPanel('/temp_panel/2','temperature',2,'ai-img-tmp2');
+  fetchPanel('/temp_panel/3','temperature',3,'ai-img-tmp3');
+  fetchPanel('/temp_panel/4','temperature',4,'ai-img-tmp4');
+  fetchPanel('/temp_panel/5','temperature',5,null);
+  fetchPanel('/temp_panel/6','temperature',6,null);
+
+  // Sea level panels
+  fetchPanel('/sealevel_panel/1','sealevel',1,'ai-img-sea1');
+  fetchPanel('/sealevel_panel/2','sealevel',2,'ai-img-sea2');
+  fetchPanel('/sealevel_panel/3','sealevel',3,'ai-img-sea3');
+  fetchPanel('/sealevel_panel/4','sealevel',4,'ai-img-sea4');
+  fetchPanel('/sealevel_panel/5','sealevel',5,null);
+  fetchPanel('/sealevel_panel/6','sealevel',6,null);
+
+  // Correlation chart
+  var xc=new XMLHttpRequest();
+  xc.open('GET','/triple_correlation'+buildFilterParams(),true);
+  xc.onreadystatechange=function(){
+    if(xc.readyState===4&&xc.status===200){
+      var d=JSON.parse(xc.responseText);
+      panelData.correlation=d.table;
+      var img=document.getElementById('ai-img-corr');
+      if(img&&d.chart){
+        img.src='data:image/png;base64,'+d.chart;
+        img.style.display='block';
+        var wrap=img.parentElement;
+        var loading=wrap.querySelector('.ai-chart-loading');
+        if(loading) loading.style.display='none';
+      }
+      onDone();
+    } else if(xc.readyState===4){ panelData.correlation=[]; onDone(); }
+  };
+  xc.send();
+}
+
+function buildCloudPrompt(signalName, panels){
+  var yearRange = filterFromYear || filterToYear
+    ? 'Year range filter active: ' + (filterFromYear||2010) + ' to ' + (filterToYear||2025)
+    : 'Full dataset: 2010 to 2025';
+
+  var lines=['You are a climate scientist writing a professional executive dashboard analysis.'];
+  lines.push('Write 3-4 sentences of flowing prose. Use specific numbers from the data below.');
+  lines.push('No markdown, no bullet points, no headers — just clear professional sentences.');
+  lines.push('IMPORTANT: ' + yearRange + '. Reference only this time period in your analysis.');
+  lines.push('');
+  lines.push('Signal: ' + signalName);
+  lines.push('Dashboard data currently displayed (trend + year-over-year panels):');
+  lines.push('');
+
+  // Only panels 1-2 (overall trend + biggest YoY moves) — panels 3-6 add
+  // bulk without much narrative value and were the main driver of prompt
+  // size that pushed total token usage over the free-tier TPM cap.
+  for(var p=1;p<=2;p++){
+    var rows = panels['panel'+p];
+    if(!rows||!rows.length) continue;
+    lines.push('Panel '+p+':');
+    rows.forEach(function(row){
+      if(row[0]&&row[1]) lines.push('  ' + row[0] + ': ' + row[1]);
+    });
+    lines.push('');
+  }
+
+  lines.push('Write a 3-4 sentence professional insight that synthesizes the key findings above:');
+  return lines.join('\n');
+}
+
+function buildCorrCloudPrompt(panelData){
+  var yearRange = filterFromYear || filterToYear
+    ? 'Year range filter active: ' + (filterFromYear||2010) + ' to ' + (filterToYear||2025)
+    : 'Full dataset: 2010 to 2025';
+
+  var lines=['You are a climate scientist writing a professional executive dashboard analysis.'];
+  lines.push('Write 4-5 sentences of flowing prose. Use specific numbers from the data below.');
+  lines.push('No markdown, no bullet points, no headers — just clear professional sentences.');
+  lines.push('IMPORTANT: ' + yearRange + '. Reference only this time period in your analysis.');
+  lines.push('');
+  lines.push('3-Signal Correlation Dashboard Data:');
+  lines.push('');
+
+  // Include correlation table
+  if(panelData.correlation&&panelData.correlation.length){
+    panelData.correlation.forEach(function(row){
+      if(row[0]&&row[1]) lines.push('  '+row[0]+': '+row[1]);
+    });
+  }
+
+  // Include key findings from each signal
+  lines.push('');
+  lines.push('Key metrics from each signal:');
+  ['coverage','temperature','sealevel'].forEach(function(sig){
+    var p1=panelData[sig]&&panelData[sig].panel1;
+    if(p1&&p1.length){
+      lines.push(sig.toUpperCase()+' Panel 1 (trend):');
+      p1.forEach(function(row){if(row[0]&&row[1])lines.push('  '+row[0]+': '+row[1]);});
+    }
+  });
+
+  lines.push('');
+  lines.push('Write a 4-5 sentence professional insight about what these correlations mean for glacier melt prediction:');
+  return lines.join('\n');
+}
+
+function cleanAiText(text) {
+  if (!text) return text;
+  var t = text.trim();
+  // Strip meta-commentary preambles some models add despite instructions
+  // (e.g. "Here are three professional sentences analyzing...:")
+  t = t.replace(/^(here('s| is| are)?)\s+[^:]{0,140}:\s*/i, '');
+  // Strip a second embedded preamble if the model restarts mid-response
+  // (e.g. "...melt behavior. And here's a professional insight about...:")
+  t = t.replace(/\b(and\s+)?here'?s?\s+(a|another)\s+[^:]{0,80}:\s*/gi, ' ');
+  // If the response looks cut off mid-sentence (hit the token cap before
+  // finishing), trim back to the last complete sentence instead of showing
+  // a dangling fragment.
+  if (!/[.!?]['")\]]?\s*$/.test(t)) {
+    var lastPunct = Math.max(t.lastIndexOf('.'), t.lastIndexOf('!'), t.lastIndexOf('?'));
+    if (lastPunct > 40) t = t.slice(0, lastPunct + 1);
+  }
+  return t.trim();
+}
+
+function generateInsightAuto(section, prompt, tokens, fallbackText){
+  tokens = tokens || 300;
+  fallbackText = fallbackText || 'Insufficient data for this time range.';
+  var el = document.getElementById('ai-text-' + section);
+  el.innerHTML = '<div class="ai-loading-light"><div class="ai-spinner-light"></div>Generating analysis...</div>';
+
+  if (!aiKey) {
+    el.innerHTML = '<div style="color:#c62828;font-size:0.85rem;padding:4px 0">API key not configured. Add <code style="background:#f5f5f5;padding:2px 6px;border-radius:4px">GROQ_API_KEY</code> to your .env file and restart the server.</div>';
+    return;
+  }
+
+  // Capture url and headers in outer scope so retry can access them
+  var url, headers;
+  if (aiProvider === 'groq') {
+    url     = 'https://api.groq.com/openai/v1/chat/completions';
+    headers = {'Content-Type':'application/json','Authorization':'Bearer '+aiKey};
+  } else {
+    url     = 'https://api.anthropic.com/v1/messages';
+    headers = {'Content-Type':'application/json','x-api-key':aiKey,
+               'anthropic-version':'2023-06-01',
+               'anthropic-dangerous-direct-browser-access':'true'};
+  }
+
+  function makeBody(p, tok) {
+    return aiProvider === 'groq'
+      ? JSON.stringify({model:'llama-3.1-8b-instant', max_tokens:tok, messages:[{role:'user',content:p}]})
+      : JSON.stringify({model:'claude-sonnet-4-6',    max_tokens:tok, messages:[{role:'user',content:p}]});
+  }
+
+  function extractText(data) {
+    return aiProvider === 'groq'
+      ? (data.choices && data.choices[0] ? data.choices[0].message.content : '')
+      : (data.content  && data.content[0]  ? data.content[0].text           : '');
+  }
+
+  function doRetry() {
+    // Simpler, shorter prompt as fallback
+    var shortPrompt = 'Write 3 professional sentences analyzing this glacier climate data. Use the numbers. No preamble, no markdown — start directly with the analysis.\n\n' + prompt.slice(-500);
+    fetch(url, {method:'POST', headers:headers, body:makeBody(shortPrompt, 180)})
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var t = cleanAiText(extractText(data));
+      el.textContent = (t && t.length > 10) ? t : fallbackText;
+    })
+    .catch(function() {
+      el.textContent = fallbackText;
+    });
+  }
+
+  fetch(url, {method:'POST', headers:headers, body:makeBody(prompt, tokens)})
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.error) {
+      // Rate-limit errors: parse Groq's "try again in Xs" and retry once
+      // instead of surfacing a raw error to the user.
+      var msg = data.error.message || '';
+      var isRateLimit = data.error.code === 'rate_limit_exceeded' || /rate limit/i.test(msg);
+      var waitMatch = msg.match(/try again in ([\d.]+)s/i);
+      if (isRateLimit) {
+        var waitMs = waitMatch ? Math.ceil(parseFloat(waitMatch[1]) * 1000) + 500 : 12000;
+        el.innerHTML = '<div class="ai-loading-light"><div class="ai-spinner-light"></div>Rate limit hit — retrying shortly...</div>';
+        setTimeout(function(){
+          fetch(url, {method:'POST', headers:headers, body:makeBody(prompt, tokens)})
+          .then(function(r2){ return r2.json(); })
+          .then(function(data2){
+            if (data2.error) { doRetry(); return; }
+            var text2 = cleanAiText(extractText(data2));
+            el.textContent = (text2 && text2.length > 20) ? text2 : fallbackText;
+          })
+          .catch(function(){ doRetry(); });
+        }, waitMs);
+        return;
+      }
+      el.innerHTML = '<div style="color:#c62828;font-size:0.85rem">Error: ' + msg + '</div>';
+      return;
+    }
+    var text = cleanAiText(extractText(data));
+    if (text && text.length > 20) {
+      el.textContent = text;
+    } else {
+      doRetry();  // prompt and url/headers are in closure scope — works correctly
+    }
+  })
+  .catch(function(err) {
+    el.innerHTML = '<div style="color:#c62828;font-size:0.85rem">Error: ' + err.message + '</div>';
+  });
+}
+
+
+function populateKPIs(d){
+  var c=d.coverage,t=d.temperature,s=d.sealevel,r=d.correlation;
+  if(d.computed_at) document.getElementById('ai-computed-at').textContent='Last computed: '+d.computed_at;
+  document.getElementById('ai-cov-cur').textContent   = c.last_value+'%';
+  document.getElementById('ai-cov-rate').textContent  = c.trend_per_yr+'%/yr';
+  document.getElementById('ai-cov-melt').textContent  = c.melt_year||'N/A';
+  document.getElementById('ai-cov-chg').textContent   = (c.total_change>0?'+':'')+c.total_change+'%';
+  document.getElementById('ai-cov-badge').textContent = c.trend_per_yr<0?'▼ Declining':'▲ Rising';
+  document.getElementById('ai-cov-badge').className   = 'ai-badge '+(c.trend_per_yr<0?'badge-down':'badge-up');
+  document.getElementById('ai-tmp-cur').textContent   = t.last_value;
+  document.getElementById('ai-tmp-rate').textContent  = t.trend_per_yr+'/yr';
+  document.getElementById('ai-tmp-min').textContent   = t.min_year+' ('+t.min_value+')';
+  document.getElementById('ai-tmp-chg').textContent   = (t.total_change>0?'+':'')+t.total_change;
+  document.getElementById('ai-tmp-badge').textContent = t.trend_per_yr<0?'▼ Cooling':'▲ Warming';
+  document.getElementById('ai-tmp-badge').className   = 'ai-badge '+(t.trend_per_yr<0?'badge-down':'badge-up');
+  document.getElementById('ai-sea-cur').textContent   = s.last_value+'%';
+  document.getElementById('ai-sea-rate').textContent  = s.trend_per_yr+'/yr';
+  document.getElementById('ai-sea-max').textContent   = s.max_year+' ('+s.max_value+'%)';
+  document.getElementById('ai-sea-chg').textContent   = (s.total_change>0?'+':'')+s.total_change+'%';
+  document.getElementById('ai-sea-badge').textContent = s.trend_per_yr<0?'▼ Declining':'▲ Rising';
+  document.getElementById('ai-sea-badge').className   = 'ai-badge '+(s.trend_per_yr<0?'badge-down':'badge-up');
+  document.getElementById('ai-corr-ct').textContent   = r.r_coverage_temperature;
+  document.getElementById('ai-corr-cs').textContent   = r.r_coverage_sealevel;
+  document.getElementById('ai-corr-ts').textContent   = r.r_temperature_sealevel;
+  document.getElementById('ai-corr-badge').textContent= '● Strongest: '+r.strongest_pair;
+
+  renderFindings(c, t, s, r);
+}
+
+function renderFindings(c, t, s, r){
+  function bullet(text){ return '<div class="ai-finding-item"><span class="ai-finding-dot"></span><span>'+text+'</span></div>'; }
+  function yesNo(cond, yes, no){ return cond ? yes : no; }
+
+  // Plain-language bullets built directly from the computed numbers —
+  // no LLM involved, so this always renders instantly and never breaks.
+  var covItems = [
+    bullet('Glacier coverage is at <b>' + c.last_value + '%</b> as of ' + c.last_year +
+           ', ' + yesNo(c.trend_per_yr < 0, 'shrinking', 'growing') + ' by <b>' + Math.abs(c.trend_per_yr) + '%</b> per year on average.'),
+    bullet(c.melt_year
+      ? 'At this rate, the model projects the glacier could be effectively gone by around <b>' + c.melt_year + '</b>.'
+      : 'The current trend does not project a complete melt within the modeled range.'),
+    bullet('Coverage has ranged between <b>' + c.min_value + '%</b> (' + c.min_year + ') and <b>' + c.max_value + '%</b> (' + c.max_year + ') across ' + c.clean_years + ' clean satellite readings.')
+  ];
+  document.getElementById('ai-findings-cov').innerHTML = covItems.join('');
+
+  var tmpItems = [
+    bullet('Ocean temperature index is at <b>' + t.last_value + '</b> (' + t.last_year + '), ' +
+           yesNo(t.trend_per_yr < 0, 'cooling', 'warming') + ' by <b>' + Math.abs(t.trend_per_yr) + '</b>/yr on average.'),
+    bullet('The coolest reading was <b>' + t.min_value + '</b> in ' + t.min_year + '; the warmest was <b>' + t.max_value + '</b> in ' + t.max_year + '.'),
+    bullet('Total change over the period: <b>' + (t.total_change>0?'+':'') + t.total_change + '</b>.')
+  ];
+  document.getElementById('ai-findings-tmp').innerHTML = tmpItems.join('');
+
+  var seaItems = [
+    bullet('Sea level anomaly (SSHA) index is at <b>' + s.last_value + '%</b> (' + s.last_year + '), ' +
+           yesNo(s.trend_per_yr < 0, 'declining', 'rising') + ' by <b>' + Math.abs(s.trend_per_yr) + '%</b>/yr — a falling SSHA points to a weakening monsoon and less glacier snowfall replenishment.'),
+    bullet('Peak SSHA was <b>' + s.max_value + '%</b> in ' + s.max_year + '.'),
+    bullet('Total change over the period: <b>' + (s.total_change>0?'+':'') + s.total_change + '%</b>.')
+  ];
+  document.getElementById('ai-findings-sea').innerHTML = seaItems.join('');
+
+  var strongVal = r.strongest_pair === 'Coverage-Temperature' ? r.r_coverage_temperature : r.r_coverage_sealevel;
+  var corrItems = [
+    bullet('The <b>' + r.strongest_pair + '</b> relationship is the strongest of the three signals (r = <b>' + strongVal + '</b>).'),
+    bullet('Coverage vs Temperature: r = <b>' + r.r_coverage_temperature + '</b> &middot; Coverage vs Sea Level: r = <b>' + r.r_coverage_sealevel + '</b> &middot; Temperature vs Sea Level: r = <b>' + r.r_temperature_sealevel + '</b>.'),
+    bullet('In plain terms: as ocean conditions shift, glacier coverage and sea level tend to move together — the model uses this pattern to help predict future melt.')
+  ];
+  document.getElementById('ai-findings-corr').innerHTML = corrItems.join('');
+}
+
+function buildCoveragePrompt(c){return 'You are a climate scientist writing for an executive dashboard. Write a clear, professional 3-4 sentence analysis paragraph. Use specific numbers. No markdown, no bullet points, no headers — flowing prose only.\n\nGangotri Glacier Coverage Data: Coverage declined from '+c.first_value+'% in '+c.first_year+' to '+c.last_value+'% in '+c.last_year+'. Rate of change: '+c.trend_per_yr+'% per year. Total change: '+c.total_change+'%. Lowest recorded: '+c.min_value+'% in '+c.min_year+'. Highest: '+c.max_value+'% in '+c.max_year+'. Linear projection for complete melt: '+(c.melt_year||'beyond projection range')+'. Analysis based on '+c.clean_years+' clean satellite images.\n\nWrite the analysis:';}
+function buildTempPrompt(t){return 'You are a climate scientist writing for an executive dashboard. Write a clear, professional 3-4 sentence analysis paragraph. Use specific numbers. No markdown, no bullet points — flowing prose only.\n\nBay of Bengal Ocean Temperature Index Data: Index declined from '+t.first_value+' in '+t.first_year+' to '+t.last_value+' in '+t.last_year+'. Rate: '+t.trend_per_yr+' per year. Total change: '+t.total_change+'. Coolest October on record: '+t.min_year+' ('+t.min_value+'). Warmest: '+t.max_year+' ('+t.max_value+'). Scale is 0-100 representing relative infrared intensity of ocean surface.\n\nWrite the analysis:';}
+function buildSeaPrompt(s){return 'You are a climate scientist writing for an executive dashboard. Write a clear, professional 3-4 sentence analysis paragraph. Use specific numbers. No markdown, no bullet points — flowing prose only.\n\nBay of Bengal Sea Level Anomaly (SSHA) Data: Index declined from '+s.first_value+'% in '+s.first_year+' to '+s.last_value+'% in '+s.last_year+' which is the lowest value on record. Rate: '+s.trend_per_yr+' per year. Total change: '+s.total_change+'%. Peak SSHA: '+s.max_value+'% in '+s.max_year+'. SSHA measures what percentage of the ocean shows elevated sea surface — higher values indicate stronger monsoon and more glacier snowfall replenishment.\n\nWrite the analysis:';}
+function buildCorrPrompt(r,c){return 'You are a climate scientist writing for an executive dashboard. Write a clear, professional 4-5 sentence analysis paragraph. Use specific numbers. No markdown, no bullet points — flowing prose only.\n\nCorrelation Analysis Data: Coverage vs Temperature Pearson r='+r.r_coverage_temperature+'. Coverage vs Sea Level r='+r.r_coverage_sealevel+'. Temperature vs Sea Level r='+r.r_temperature_sealevel+'. Strongest correlated pair: '+r.strongest_pair+'. Common clean years analyzed: '+r.common_years+'. Important context: these are same-year correlations; the true relationship is expected to have a 1-2 year lag. Projected melt year: '+(c.melt_year||'N/A')+'.\n\nWrite the analysis:';}
+
+// ── Year Range Filter ────────────────────────────────────────────────────────────
+var filterFromYear = null;
+var filterToYear   = null;
+
+function applyYearFilter() {
+  var fy = document.getElementById('filter-from').value;
+  var ty = document.getElementById('filter-to').value;
+  filterFromYear = fy ? parseInt(fy) : null;
+  filterToYear   = ty ? parseInt(ty) : null;
+
+  var badge = document.getElementById('filter-badge');
+  if (filterFromYear || filterToYear) {
+    badge.classList.add('visible');
+    document.getElementById('filter-badge-text').textContent =
+      (filterFromYear||2010) + ' – ' + (filterToYear||2025);
+  } else {
+    badge.classList.remove('visible');
+  }
+
+  // Always clear AI cache so regeneration uses filtered data
+  aiData = null;
+  var aiWrap = document.getElementById('ai-wrap');
+  aiWrap.dataset.loaded = '';
+
+  if (currentMode === 'aiinsight') {
+    resetAiPanels();
+    startAiInsights();
+    return;
+  }
+  // Clear panel image cache by resetting panel nav
+  var p = currentPanel; currentPanel = 0; switchPanel(p);
+}
+
+function resetYearFilter() {
+  document.getElementById('filter-from').value = '';
+  document.getElementById('filter-to').value   = '';
+  filterFromYear = null; filterToYear = null;
+  document.getElementById('filter-badge').classList.remove('visible');
+  aiData = null;
+  document.getElementById('ai-wrap').dataset.loaded = '';
+  if (currentMode === 'aiinsight') {
+    resetAiPanels();
+    startAiInsights();
+    return;
+  }
+  var p = currentPanel; currentPanel = 0; switchPanel(p);
+}
+
+
+
+function buildFilterParams() {
+  var p = [];
+  if (filterFromYear) p.push('from_year=' + filterFromYear);
+  if (filterToYear)   p.push('to_year='   + filterToYear);
+  return p.length ? '?' + p.join('&') : '';
+}
+
+// ── AI Chart Summary Cards ────────────────────────────────────────────────────
+function generateChartSummaries(panelData) {
+  var yr = filterFromYear || filterToYear
+    ? (filterFromYear||2010) + '-' + (filterToYear||2025)
+    : '2010-2025';
+
+  // Build one single prompt asking for ALL 13 summaries as JSON
+  // This is 1 API call instead of 13 — solves the rate limit completely
+  var items = [
+    {id:'ai-sum-cov1', key:'cov1', title:'Glacier Coverage Trend',         rows:panelData.coverage&&panelData.coverage.panel1},
+    {id:'ai-sum-cov2', key:'cov2', title:'Coverage Year-over-Year Change', rows:panelData.coverage&&panelData.coverage.panel2},
+    {id:'ai-sum-cov3', key:'cov3', title:'Coverage 3-Year Rolling Avg',    rows:panelData.coverage&&panelData.coverage.panel3},
+    {id:'ai-sum-cov4', key:'cov4', title:'Glacier Melt Projection',        rows:panelData.coverage&&panelData.coverage.panel4},
+    {id:'ai-sum-tmp1', key:'tmp1', title:'Ocean Temperature Trend',        rows:panelData.temperature&&panelData.temperature.panel1},
+    {id:'ai-sum-tmp2', key:'tmp2', title:'Temperature YOY Change',         rows:panelData.temperature&&panelData.temperature.panel2},
+    {id:'ai-sum-tmp3', key:'tmp3', title:'Temperature Rolling Avg',        rows:panelData.temperature&&panelData.temperature.panel3},
+    {id:'ai-sum-tmp4', key:'tmp4', title:'Temperature Projection',         rows:panelData.temperature&&panelData.temperature.panel4},
+    {id:'ai-sum-sea1', key:'sea1', title:'Sea Level Anomaly Trend',        rows:panelData.sealevel&&panelData.sealevel.panel1},
+    {id:'ai-sum-sea2', key:'sea2', title:'Sea Level YOY Change',           rows:panelData.sealevel&&panelData.sealevel.panel2},
+    {id:'ai-sum-sea3', key:'sea3', title:'Sea Level Rolling Avg',          rows:panelData.sealevel&&panelData.sealevel.panel3},
+    {id:'ai-sum-sea4', key:'sea4', title:'Sea Level Projection',           rows:panelData.sealevel&&panelData.sealevel.panel4},
+    {id:'ai-sum-corr', key:'corr', title:'3-Signal Correlation',           rows:panelData.correlation},
+  ].filter(function(item){ return item.rows && item.rows.length > 0; });
+
+  if (!aiKey || !items.length) return;
+
+  // Build a single combined prompt
+  var chartDescriptions = items.map(function(item) {
+    var dataStr = item.rows.slice(0,5).map(function(r){
+      return (r[0]||'') + ': ' + (r[1]||'');
+    }).join(', ');
+    return '"' + item.key + '": ' + item.title + ' — ' + dataStr;
+  }).join('\n');
+
+  var batchPrompt = 'You are summarizing climate charts for an executive dashboard (' + yr + ' data).\n' +
+    'For each chart below, write EXACTLY 2 complete sentences (roughly 25-35 words total) describing ' +
+    'what the chart shows and what it means. Use the numbers. Professional tone. Keep it concise so ' +
+    'every summary fits — do not run long.\n' +
+    'Respond ONLY with valid JSON in this exact format, no other text:\n' +
+    '{\n' +
+    items.map(function(i){ return '  "'+i.key+'": "2 sentence summary here"'; }).join(',\n') +
+    '\n}\n\n' +
+    'Charts to summarize:\n' + chartDescriptions;
+
+  var url, headers, body;
+  if (aiProvider === 'groq') {
+    url     = 'https://api.groq.com/openai/v1/chat/completions';
+    headers = {'Content-Type':'application/json','Authorization':'Bearer '+aiKey};
+    body    = JSON.stringify({model:'llama-3.1-8b-instant', max_tokens:1100,
+                              messages:[{role:'user',content:batchPrompt}]});
+  } else {
+    url     = 'https://api.anthropic.com/v1/messages';
+    headers = {'Content-Type':'application/json','x-api-key':aiKey,
+               'anthropic-version':'2023-06-01',
+               'anthropic-dangerous-direct-browser-access':'true'};
+    body    = JSON.stringify({model:'claude-sonnet-4-6', max_tokens:1100,
+                              messages:[{role:'user',content:batchPrompt}]});
+  }
+
+  function runBatch(){
+    return fetch(url, {method:'POST', headers:headers, body:body});
+  }
+
+  runBatch()
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    if (data.error) {
+      var msg = data.error.message || '';
+      var isRateLimit = data.error.code === 'rate_limit_exceeded' || /rate limit/i.test(msg);
+      var waitMatch = msg.match(/try again in ([\d.]+)s/i);
+      if (isRateLimit) {
+        var waitMs = waitMatch ? Math.ceil(parseFloat(waitMatch[1]) * 1000) + 500 : 12000;
+        setTimeout(function(){
+          runBatch().then(function(r2){ return r2.json(); }).then(applyBatchResult).catch(fallbackFill);
+        }, waitMs);
+        return;
+      }
+      fallbackFill();
+      return;
+    }
+    applyBatchResult(data);
+  })
+  .catch(fallbackFill);
+
+  // Builds a genuinely descriptive 2-line fallback (start value, end value,
+  // and what the chart tracks) instead of a terse single-number line —
+  // used whenever the LLM summary for that specific chart isn't available.
+  function buildDescriptiveFallback(item){
+    var rows = item.rows || [];
+    if (!rows.length) return item.title + ': data unavailable for this range.';
+    var first = rows[0], last = rows[rows.length - 1];
+    var line1 = item.title + ' starts at ' + (first[0]||'') + ': ' + (first[1]||'') +
+                (rows.length > 1 ? ', ending at ' + (last[0]||'') + ': ' + (last[1]||'') + '.' : '.');
+    var line2 = 'This chart tracks ' + rows.length + ' data point' + (rows.length===1?'':'s') +
+                ' across the selected range, giving a quick visual read on how this metric has moved over time.';
+    return line1 + ' ' + line2;
+  }
+
+  function applyBatchResult(data){
+    var raw = aiProvider === 'groq'
+      ? (data.choices&&data.choices[0] ? data.choices[0].message.content : '')
+      : (data.content&&data.content[0]  ? data.content[0].text           : '');
+
+    // Parse JSON response
+    var summaries = {};
+    var cleaned = raw.replace(/```json|```/g,'').trim();
+    try {
+      summaries = JSON.parse(cleaned);
+    } catch(e) {
+      // Response likely got cut off before the closing brace (ran out of
+      // tokens) — recover whatever complete "key": "value" pairs exist
+      // instead of discarding every summary that WAS finished.
+      var re = /"(\w+)"\s*:\s*"((?:[^"\\]|\\.)*)"/g, m;
+      while ((m = re.exec(cleaned)) !== null) {
+        summaries[m[1]] = m[2].replace(/\\"/g, '"');
+      }
+    }
+
+    // Apply summaries to each card instantly (all at once)
+    items.forEach(function(item){
+      var el = document.getElementById(item.id);
+      if (!el) return;
+      if (summaries[item.key]) {
+        el.textContent = summaries[item.key];
+      } else {
+        el.textContent = buildDescriptiveFallback(item);
+      }
+    });
+  }
+
+  function fallbackFill(){
+    items.forEach(function(item){
+      var el = document.getElementById(item.id);
+      if (el) el.textContent = buildDescriptiveFallback(item);
+    });
+  }
+}
+
+function callGroqForSummary(prompt, onSuccess, onError) {
+  if (!aiKey) { onError(); return; }
+  var url, headers, body;
+  if (aiProvider==='groq') {
+    url='https://api.groq.com/openai/v1/chat/completions';
+    headers={'Content-Type':'application/json','Authorization':'Bearer '+aiKey};
+    body=JSON.stringify({model:'llama-3.1-8b-instant',max_tokens:150,messages:[{role:'user',content:prompt}]});
+  } else {
+    url='https://api.anthropic.com/v1/messages';
+    headers={'Content-Type':'application/json','x-api-key':aiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+    body=JSON.stringify({model:'claude-sonnet-4-6',max_tokens:150,messages:[{role:'user',content:prompt}]});
+  }
+  fetch(url,{method:'POST',headers:headers,body:body})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    var t=aiProvider==='groq'?(data.choices&&data.choices[0]?data.choices[0].message.content:''):(data.content&&data.content[0]?data.content[0].text:'');
+    if(t) onSuccess(t); else onError();
+  }).catch(onError);
+}
+
+function populateYearDropdowns() {
+  fetch('/available_years')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var years = d.years || [];
+      var fromSel = document.getElementById('filter-from');
+      var toSel   = document.getElementById('filter-to');
+      // Clear down to just the placeholder ("From"/"To") option before
+      // adding fresh ones — this function can now run more than once
+      // (page load AND the "Refresh Dashboard" banner button), and
+      // without this it would append duplicate year entries each time.
+      fromSel.length = 1;
+      toSel.length = 1;
+      years.forEach(function(y){
+        var opt1 = document.createElement('option');
+        opt1.value = y; opt1.textContent = y;
+        fromSel.appendChild(opt1);
+        var opt2 = document.createElement('option');
+        opt2.value = y; opt2.textContent = y;
+        toSel.appendChild(opt2);
+      });
+    })
+    .catch(function(){
+      // If this fails, the dropdowns just stay empty aside from
+      // From/To — filtering degrades gracefully rather than breaking.
+      console.error('Could not load available years for the filter dropdowns');
+    });
+}
+
+// ── Header: dynamic location name + year range ──────────────────────────────
+function updateHeaderInfo() {
+  fetch('/location_name')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      document.getElementById('header-title').textContent =
+        (d.name || 'Melt Analysis') + ' — Melt Analysis Dashboard';
+    })
+    .catch(function(){});
+
+  fetch('/available_years')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var years = d.years || [];
+      var sub = document.getElementById('header-sub');
+      if (years.length) {
+        sub.innerHTML = 'NASA Satellite Imagery &middot; 9-Process Pipeline &middot; '
+          + years[0] + '&ndash;' + years[years.length-1];
+      } else {
+        sub.innerHTML = 'NASA Satellite Imagery &middot; 9-Process Pipeline';
+      }
+    })
+    .catch(function(){});
+}
+
+// ── Startup ───────────────────────────────────────────────────────────────────
+updateHeaderInfo();
+populateYearDropdowns();
+loadClickData();
+loadTempClickData();
+loadSeaClickData();
+loadCorrClickData();
+switchPanel(1);
+setInterval(pollStatus,5000);
+</script>
+<script src="/static/chat_widget.js"></script>
+</body>
+</html>

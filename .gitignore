@@ -1,0 +1,21 @@
+# Secrets — never commit API keys
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# OS
+.DS_Store
+
+# Large backup archives (folders with same data are tracked instead)
+images .zip
+sea level images.zip
+
+# IDE
+.idea/
+.vscode/
