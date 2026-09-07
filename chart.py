@@ -5,6 +5,7 @@ import matplotlib.patches as mpatches
 import numpy as np
 import os
 import glob
+import json
 from collections import defaultdict, Counter
 from scipy.interpolate import CubicSpline
 from scipy.optimize import curve_fit
@@ -13,6 +14,8 @@ from pipeline.coverage import compute_glacier_coverage
 IMAGE_DIR      = "images"
 CLOUD_FLAG_PCT = 30.0
 RESULTS_DIR    = "results"
+RESNET_RESULTS_PATH   = os.path.join(RESULTS_DIR, "resnet_classifications.json")
+RESNET_CONFIDENCE_MIN = 0.90  # below this, a year is demoted out of CLEAN even if RGB/cloud checks passed
 
 BG     = '#0d1117'
 AX_BG  = '#161b22'
@@ -26,6 +29,16 @@ GREEN  = '#3fb950'
 ORANGE = '#f97316'
 PURPLE = '#bc8cff'
 TEAL   = '#39d353'
+
+
+def load_resnet_confidence():
+    """year -> ResNet confidence. Returns {} if results don't exist yet
+    (model not trained), which makes the quality filter below a no-op."""
+    if not os.path.exists(RESNET_RESULTS_PATH):
+        return {}
+    with open(RESNET_RESULTS_PATH) as f:
+        rows = json.load(f)
+    return {r['year']: r['confidence'] for r in rows}
 
 
 # Step 1
@@ -56,6 +69,7 @@ def select_one_per_year(rows):
     by_year = defaultdict(list)
     for r in rows:
         by_year[r['year']].append(r)
+    resnet_confidence = load_resnet_confidence()
     primary = []
     for year in sorted(by_year.keys()):
         candidates = sorted(by_year[year],
@@ -66,6 +80,7 @@ def select_one_per_year(rows):
         if chosen['cloudy']:                     chosen['label'] = 'CLOUDY'
         elif chosen['month'] != standard_month:  chosen['label'] = 'BACKUP'
         else:                                    chosen['label'] = 'CLEAN'
+        chosen['resnet_confidence'] = resnet_confidence.get(year)
         primary.append(chosen)
     clean_coverages = [r['coverage'] for r in primary
                        if r['label'] == 'CLEAN' and r['coverage'] is not None]
@@ -75,6 +90,13 @@ def select_one_per_year(rows):
             if r['label'] == 'CLEAN' and r['coverage'] is not None \
                     and r['coverage'] < low_cutoff:
                 r['label'] = 'SHADOW'
+    # A "CLEAN" image the classifier itself is unsure about (haze, glare)
+    # gets demoted too, same effect as CLOUDY/SHADOW - keeps it out of any
+    # downstream trend/correlation calc, since those all filter on 'CLEAN'.
+    for r in primary:
+        conf = r['resnet_confidence']
+        if r['label'] == 'CLEAN' and conf is not None and conf < RESNET_CONFIDENCE_MIN:
+            r['label'] = 'LOW_CONF'
     return primary, standard_month
 
 
@@ -172,7 +194,7 @@ def build_panel1(ax, primary):
             ('Clean years',  str(len(clean_y)),
              'Years with reliable CLEAN images'),
             ('Anomalous',    str(len(primary) - len(clean_y)),
-             'SHADOW / BACKUP / CLOUDY years'),
+             'SHADOW / BACKUP / CLOUDY / LOW_CONF years'),
         ]
     return table
 

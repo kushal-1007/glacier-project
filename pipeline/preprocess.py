@@ -27,14 +27,15 @@ def preprocess_for_pixel(img_path):
     total_pixels = int(arr.shape[0]) * int(arr.shape[1])
     return R, G, B, total_pixels, img
 
+RESNET_TRANSFORM = T.Compose([
+    T.Resize((224, 224)),  # Resize to the input size expected by ResNet
+    T.ToTensor(),          # Convert to tensor
+    T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])  # Normalize as per ResNet requirements
+])
+
 def preprocess_resnet(img_path):
     img = load_and_convert(img_path)
-    transform = T.Compose([
-        T.Resize((224, 224)),  # Resize to the input size expected by ResNet
-        T.ToTensor(),          # Convert to tensor
-        T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])  # Normalize as per ResNet requirements
-    ])
-    tensor = transform(img)
+    tensor = RESNET_TRANSFORM(img)
     tensor = tensor.unsqueeze(0)  # Add batch dimension
     return tensor
 

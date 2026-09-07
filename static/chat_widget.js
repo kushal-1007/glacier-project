@@ -106,14 +106,29 @@
   });
   closeBtn.addEventListener("click", () => panel.classList.remove("gcw-open"));
 
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
   function addMessage(text, cls) {
     const div = document.createElement("div");
     div.className = `gcw-msg ${cls}`;
-    div.textContent = text;
+    // escape first, then turn **bold** into <strong>
+    div.innerHTML = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
     messagesEl.appendChild(div);
     messagesEl.scrollTop = messagesEl.scrollHeight;
     return div;
   }
+  // function addMessage(text, cls) {
+  //   const div = document.createElement("div");
+  //   div.className = `gcw-msg ${cls}`;
+  //   div.textContent = text;
+  //   messagesEl.appendChild(div);
+  //   messagesEl.scrollTop = messagesEl.scrollHeight;
+  //   return div;
+  // }
 
   function getSessionId() {
     return sessionStorage.getItem(SESSION_KEY);

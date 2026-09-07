@@ -16,6 +16,17 @@ env/
 images .zip
 sea level images.zip
 
+# Regeneratable ML/tracking artifacts - rerun train_resnet.py /
+# generate_resnet_results.py to recreate these locally
+models/
+mlruns/
+mlflow.db
+mlflow.db.bak
+
+# Chatbot's live semantic-memory database - grows with every chat
+# exchange, must never be committed
+chatbot/chroma_db/
+
 # IDE
 .idea/
 .vscode/

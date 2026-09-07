@@ -113,6 +113,14 @@
   }
   .ai-btn:hover { border-color:var(--blue); color:var(--blue); }
   .ai-btn.active { background:var(--blue); color:#fff; border-color:var(--blue); font-weight:600; }
+  .resnet-btn {
+    padding: 7px 16px; border-radius:20px;
+    border: 1.5px solid var(--lm-border);
+    background: transparent; color: var(--lm-muted);
+    font-size: 0.82rem; font-weight:500; cursor:pointer; transition:all 0.15s;
+  }
+  .resnet-btn:hover { border-color:var(--accent-orange); color:var(--accent-orange); }
+  .resnet-btn.active { background:var(--accent-orange); color:#fff; border-color:var(--accent-orange); font-weight:600; }
 
   .mode-label {
     padding: 8px 40px 0;
@@ -206,6 +214,29 @@
   /* AI Insights */
   .ai-wrap { display:none; }
   .ai-wrap.visible { display:block; }
+
+  /* ResNet Classifier */
+  .resnet-wrap { display:none; }
+  .resnet-wrap.visible { display:block; }
+  .resnet-header-bar {
+    background:var(--lm-surface); border-bottom:1px solid var(--lm-border);
+    padding:20px 40px;
+  }
+  .resnet-header-title { font-size:1rem; font-weight:700; color:var(--lm-text); }
+  .resnet-header-sub { font-size:0.77rem; color:var(--lm-muted); margin-top:4px; }
+  .resnet-body { padding:24px 40px 40px; }
+  .resnet-picker-row { display:flex; gap:12px; align-items:center; margin-bottom:20px; flex-wrap:wrap; }
+  .resnet-select { padding:8px 14px; border-radius:8px; border:1.5px solid var(--lm-border); background:var(--lm-surface); color:var(--lm-text); font-size:0.85rem; }
+  .resnet-badge { font-size:0.78rem; font-weight:700; padding:5px 14px; border-radius:20px; }
+  .resnet-badge-glacier     { background:#edfaee; color:#1b5e20; border:1px solid #c8ecc9; }
+  .resnet-badge-not-glacier { background:#fff0ef; color:#c62828; border:1px solid #ffd0ce; }
+  .resnet-confidence { font-size:0.82rem; color:var(--lm-muted); }
+  .resnet-compare-row { display:flex; gap:20px; flex-wrap:wrap; }
+  .resnet-img-card { flex:1; min-width:320px; background:var(--lm-surface); border:1px solid var(--lm-border); border-radius:12px; overflow:hidden; box-shadow:var(--lm-shadow); }
+  .resnet-img-label { padding:12px 16px 8px; font-size:0.72rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--lm-muted); }
+  .resnet-img-card img { width:100%; display:block; }
+  .resnet-note { margin-top:18px; font-size:0.8rem; color:var(--lm-muted); line-height:1.6; background:var(--lm-bg); border:1px solid var(--lm-border); border-radius:8px; padding:14px 18px; }
+  .resnet-loading { display:flex; align-items:center; gap:10px; color:var(--lm-muted); font-size:0.85rem; padding:20px 0; }
 
   .ai-header-bar {
     background:var(--lm-surface); border-bottom:1px solid var(--lm-border);
@@ -351,6 +382,7 @@
   <div class="right-nav">
     <button class="corr-btn" id="btn-triple"    onclick="switchMode('triple')">&#128201; 3-Signal Correlation</button>
     <button class="ai-btn"   id="btn-aiinsight" onclick="switchMode('aiinsight')">&#129504; AI Insights</button>
+    <button class="resnet-btn" id="btn-resnet"  onclick="switchMode('resnet')">&#129504; ResNet Classifier</button>
   </div>
 </div>
 <div class="mode-label" id="mode-label">Glacier Coverage Analysis</div>
@@ -584,6 +616,36 @@
   </div>
 </div>
 
+<!-- ResNet Classifier -->
+<div class="resnet-wrap" id="resnet-wrap">
+  <div class="resnet-header-bar">
+    <div class="resnet-header-title">&#129504; ResNet18 Classifier &mdash; GLACIER vs NOT_GLACIER</div>
+    <div class="resnet-header-sub">Fine-tuned on our own satellite images &middot; Grad-CAM shows which pixels drove each decision &middot; this does not predict a melt year &mdash; see AI Insights / Panel 4 for that</div>
+  </div>
+  <div class="resnet-body">
+    <div class="resnet-picker-row">
+      <select class="resnet-select" id="resnet-location-select" onchange="onResnetLocationChange()"></select>
+      <select class="resnet-select" id="resnet-year-select" onchange="loadResnetSelection()"></select>
+      <span class="resnet-badge" id="resnet-badge" style="display:none"></span>
+      <span class="resnet-confidence" id="resnet-confidence"></span>
+    </div>
+    <div id="resnet-loading" class="resnet-loading"><div class="ai-spinner-light"></div>Loading classification results...</div>
+    <div id="resnet-content" style="display:none">
+      <div class="resnet-compare-row">
+        <div class="resnet-img-card">
+          <div class="resnet-img-label">Original Satellite Image</div>
+          <img id="resnet-original-img" alt="original satellite image">
+        </div>
+        <div class="resnet-img-card">
+          <div class="resnet-img-label">Grad-CAM Heatmap &mdash; Model Attention</div>
+          <img id="resnet-heatmap-img" alt="Grad-CAM heatmap">
+        </div>
+      </div>
+      <div class="resnet-note">Red = high attention (drove the classification), blue = low attention. For a glacier image, red should land on the actual ice/mountain terrain &mdash; if it lands on sky or unrelated background instead, the model isn't looking at the right thing and the result shouldn't be trusted.</div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal -->
 <div class="modal-overlay" id="sat-modal" onclick="closeModal(event)">
   <div class="modal-card" id="modal-card">
@@ -613,9 +675,10 @@ function switchMode(mode) {
   if (mode===currentMode) return;
   currentMode=mode;
 
-  var nav  = document.getElementById('panel-nav');
-  var card = document.getElementById('panel-card');
-  var ai   = document.getElementById('ai-wrap');
+  var nav    = document.getElementById('panel-nav');
+  var card   = document.getElementById('panel-card');
+  var ai     = document.getElementById('ai-wrap');
+  var resnet = document.getElementById('resnet-wrap');
 
   // Button states
   document.getElementById('btn-coverage').className    = 'mode-btn' + (mode==='coverage'    ?' active-coverage':'');
@@ -624,20 +687,30 @@ function switchMode(mode) {
   document.getElementById('btn-sealevel').style.color  = mode==='sealevel' ? '' : 'var(--teal)';
   document.getElementById('btn-triple').className      = 'corr-btn' + (mode==='triple'     ?' active':'');
   document.getElementById('btn-aiinsight').className   = 'ai-btn'   + (mode==='aiinsight'  ?' active':'');
+  document.getElementById('btn-resnet').className      = 'resnet-btn' + (mode==='resnet'   ?' active':'');
 
   // Mode label
-  var labels={coverage:'Glacier Coverage Analysis',temperature:'Ocean Temperature Analysis',sealevel:'Sea Level Anomaly Analysis',triple:'3-Signal Correlation',aiinsight:'AI Insights'};
+  var labels={coverage:'Glacier Coverage Analysis',temperature:'Ocean Temperature Analysis',sealevel:'Sea Level Anomaly Analysis',triple:'3-Signal Correlation',aiinsight:'AI Insights',resnet:'ResNet18 Classifier'};
   document.getElementById('mode-label').textContent = labels[mode]||'';
 
-  // Show/hide AI wrap and panel card
+  // Show/hide AI wrap, ResNet wrap, and panel card
   ai.classList.toggle('visible', mode==='aiinsight');
-  card.style.display  = mode==='aiinsight' ? 'none' : 'block';
+  resnet.classList.toggle('visible', mode==='resnet');
+  card.style.display  = (mode==='aiinsight'||mode==='resnet') ? 'none' : 'block';
 
   if (mode==='aiinsight') {
     nav.style.display='none';
     nav.className='panel-nav mode-aiinsight';
     document.getElementById('year-filter-bar').style.display='flex';
     if (!ai.dataset.loaded) { startAiInsights(); ai.dataset.loaded='1'; }
+    return;
+  }
+
+  if (mode==='resnet') {
+    nav.style.display='none';
+    nav.className='panel-nav mode-resnet';
+    document.getElementById('year-filter-bar').style.display='none';
+    if (!resnet.dataset.loaded) { startResnetPanel(); resnet.dataset.loaded='1'; }
     return;
   }
 
@@ -672,8 +745,8 @@ function switchPanel(n) {
   for(var i=0;i<btns.length;i++) btns[i].classList.toggle('active',i===n-1);
   document.getElementById('panel-accent').className='panel-accent '+accentMap[n];
   var hint=document.getElementById('click-hint');
-  hint.style.display=(n===1&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel'))?'block':'none';
-  if(n===1&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel'))
+  hint.style.display=((n===1||n===3)&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel'))?'block':'none';
+  if((n===1||n===3)&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel'))
     hint.innerHTML='&#128247; Click any year dot to view satellite image';
   var routeMap={coverage:'/panel/',temperature:'/temp_panel/',sealevel:'/sealevel_panel/'};
   loadPanel((routeMap[currentMode]||'/panel/')+n);
@@ -697,7 +770,7 @@ function loadPanel(route) {
       img.onload=function(){
         document.getElementById('loading').style.display='none';
         img.style.display='block';
-        if(currentPanel===1&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel')){img.style.cursor='crosshair';img.onclick=handleChartClick;}
+        if((currentPanel===1||currentPanel===3)&&(currentMode==='coverage'||currentMode==='temperature'||currentMode==='sealevel')){img.style.cursor='crosshair';img.onclick=handleChartClick;}
         else if(currentMode==='triple'){img.style.cursor='crosshair';img.onclick=handleTripleClick;}
         else{img.style.cursor='';img.onclick=null;}
       };
@@ -1112,7 +1185,7 @@ function generateInsightAuto(section, prompt, tokens, fallbackText){
 
   function makeBody(p, tok) {
     return aiProvider === 'groq'
-      ? JSON.stringify({model:'llama-3.1-8b-instant', max_tokens:tok, messages:[{role:'user',content:p}]})
+      ? JSON.stringify({model:'openai/gpt-oss-120b', max_tokens:tok, messages:[{role:'user',content:p}]})
       : JSON.stringify({model:'claude-sonnet-4-6',    max_tokens:tok, messages:[{role:'user',content:p}]});
   }
 
@@ -1356,7 +1429,7 @@ function generateChartSummaries(panelData) {
   if (aiProvider === 'groq') {
     url     = 'https://api.groq.com/openai/v1/chat/completions';
     headers = {'Content-Type':'application/json','Authorization':'Bearer '+aiKey};
-    body    = JSON.stringify({model:'llama-3.1-8b-instant', max_tokens:1100,
+    body    = JSON.stringify({model:'openai/gpt-oss-120b', max_tokens:1100,
                               messages:[{role:'user',content:batchPrompt}]});
   } else {
     url     = 'https://api.anthropic.com/v1/messages';
@@ -1452,7 +1525,7 @@ function callGroqForSummary(prompt, onSuccess, onError) {
   if (aiProvider==='groq') {
     url='https://api.groq.com/openai/v1/chat/completions';
     headers={'Content-Type':'application/json','Authorization':'Bearer '+aiKey};
-    body=JSON.stringify({model:'llama-3.1-8b-instant',max_tokens:150,messages:[{role:'user',content:prompt}]});
+    body=JSON.stringify({model:'openai/gpt-oss-120b',max_tokens:150,messages:[{role:'user',content:prompt}]});
   } else {
     url='https://api.anthropic.com/v1/messages';
     headers={'Content-Type':'application/json','x-api-key':aiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
@@ -1518,6 +1591,82 @@ function updateHeaderInfo() {
       }
     })
     .catch(function(){});
+}
+
+// ResNet Classifier panel
+var resnetResults = [];
+
+function startResnetPanel(){
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', '/resnet_results', true);
+  xhr.onreadystatechange = function(){
+    if (xhr.readyState === 4) {
+      document.getElementById('resnet-loading').style.display = 'none';
+      if (xhr.status !== 200) return;
+      var data = JSON.parse(xhr.responseText);
+      resnetResults = data.results || [];
+      if (!resnetResults.length) {
+        document.getElementById('resnet-loading').style.display = 'flex';
+        document.getElementById('resnet-loading').innerHTML = data.error || 'No ResNet results found.';
+        return;
+      }
+      populateResnetDropdowns();
+      document.getElementById('resnet-content').style.display = 'block';
+      loadResnetSelection();
+    }
+  };
+  xhr.send();
+}
+
+function populateResnetDropdowns(){
+  var locSel = document.getElementById('resnet-location-select');
+  var locations = [];
+  for (var i=0;i<resnetResults.length;i++){
+    if (locations.indexOf(resnetResults[i].location) === -1) locations.push(resnetResults[i].location);
+  }
+  locSel.innerHTML = locations.map(function(l){
+    return '<option value="'+l+'">'+l.charAt(0).toUpperCase()+l.slice(1)+'</option>';
+  }).join('');
+  onResnetLocationChange();
+}
+
+function onResnetLocationChange(){
+  var location = document.getElementById('resnet-location-select').value;
+  var yearSel = document.getElementById('resnet-year-select');
+  var years = resnetResults.filter(function(r){return r.location===location;}).map(function(r){return r.year;});
+  yearSel.innerHTML = years.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('');
+  loadResnetSelection();
+}
+
+function loadResnetSelection(){
+  var location = document.getElementById('resnet-location-select').value;
+  var year = parseInt(document.getElementById('resnet-year-select').value, 10);
+  var entry = null;
+  for (var i=0;i<resnetResults.length;i++){
+    if (resnetResults[i].location===location && resnetResults[i].year===year){ entry = resnetResults[i]; break; }
+  }
+  if (!entry) return;
+
+  var badge = document.getElementById('resnet-badge');
+  badge.style.display = 'inline-block';
+  badge.textContent = entry.predicted_label;
+  badge.className = 'resnet-badge ' + (entry.predicted_label === 'GLACIER' ? 'resnet-badge-glacier' : 'resnet-badge-not-glacier');
+  document.getElementById('resnet-confidence').textContent = 'Confidence: ' + (entry.confidence*100).toFixed(1) + '%';
+
+  fetchAsBase64(entry.image_path, 'resnet-original-img');
+  fetchAsBase64(entry.heatmap_path, 'resnet-heatmap-img');
+}
+
+function fetchAsBase64(path, imgElId){
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', '/satellite_image/'+encodeURIComponent(path), true);
+  xhr.onreadystatechange = function(){
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      var d = JSON.parse(xhr.responseText);
+      document.getElementById(imgElId).src = 'data:image/jpeg;base64,'+d.image;
+    }
+  };
+  xhr.send();
 }
 
 // Startup

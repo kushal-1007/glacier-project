@@ -20,6 +20,7 @@ import ssl
 import json
 import base64
 import datetime
+import threading
 import urllib.request
 import urllib.parse
 import requests
@@ -30,8 +31,6 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from flask import Flask, render_template, jsonify, request
-from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler
 
 from chart import (
     load_all_coverage, select_one_per_year, compute_yoy,
@@ -340,29 +339,57 @@ app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 _cache       = {}
 _panel_cache = {}
 _new_image_detected = False
+_known_images = None  # set once on first check_for_new_images() call
 
 
-class ImageFolderHandler(FileSystemEventHandler):
-    def on_created(self, event):
-        global _new_image_detected
-        if not event.is_directory and event.src_path.endswith('.jpg'):
-            print(f"\n[watchdog] New image detected: {event.src_path}")
-            _cache.clear()
-            _panel_cache.clear()
-            _new_image_detected = True
+def _regenerate_resnet_results_async():
+    # Runs off-thread since ResNet inference over the full glacier image set
+    # takes a few seconds - shouldn't block the request that triggered it.
+    def _run():
+        try:
+            from pipeline.resnet_model import MODEL_PATH
+            if not MODEL_PATH.exists():
+                print(f"[watcher] Skipping ResNet regeneration - no trained model at {MODEL_PATH} "
+                      f"(run train_resnet.py first)")
+                return
+            import generate_resnet_results
+            generate_resnet_results.main()
+            print("[watcher] ResNet classification results regenerated.")
+        except Exception as e:
+            print(f"[watcher] ResNet regeneration failed: {e}")
+    threading.Thread(target=_run, daemon=True).start()
 
 
-def start_watchdog():
-    observer = Observer()
-    observer.schedule(ImageFolderHandler(), path=IMAGE_DIR, recursive=False)
-    # Also watch the bay/sea-level folder - previously only the glacier
-    # folder was watched, so new temperature/sea-level images (fetched
-    # independently via `python3 app.py fetch --source bay`) never
-    # triggered a cache clear or the "new image" banner at all.
-    observer.schedule(ImageFolderHandler(), path=SEA_LEVEL_DIR, recursive=False)
-    observer.daemon = True
-    observer.start()
-    print(f"[watchdog] Watching {IMAGE_DIR}/ and {SEA_LEVEL_DIR}/ for new images...")
+def check_for_new_images():
+    """Diffs the image dirs against the last-seen set. Runs on the request
+    thread (piggybacking on the frontend's 5s /status poll) instead of a
+    background watcher - watchdog's Observer never fired once this app's
+    server loop was actually running, and PollingObserver didn't fare any
+    better, so no background thread here can be trusted to stay alive."""
+    global _new_image_detected, _known_images
+
+    current = set(glob.glob(os.path.join(IMAGE_DIR, "*.jpg"))) | \
+              set(glob.glob(os.path.join(SEA_LEVEL_DIR, "*.jpg")))
+
+    if _known_images is None:
+        _known_images = current  # first call: baseline, not "new"
+        return
+
+    new_files = current - _known_images
+    _known_images = current
+    if not new_files:
+        return
+
+    for path in sorted(new_files):
+        print(f"\n[watcher] New image detected: {path}")
+    _cache.clear()
+    _panel_cache.clear()
+    _new_image_detected = True
+
+    # Only glacier photos feed the ResNet classifier - a new bay/sea level
+    # image doesn't change any GLACIER/NOT_GLACIER prediction.
+    if any(p.startswith(IMAGE_DIR) for p in new_files):
+        _regenerate_resnet_results_async()
 
 
 @app.after_request
@@ -487,6 +514,34 @@ def available_years():
     return jsonify({'years': years})
 
 
+@app.route('/coverage_table')
+def coverage_table():
+    """Full per-year coverage rows (not aggregates) - backs the chatbot's
+    get_yearly_coverage_data tool."""
+    fy = request.args.get('from_year', type=int)
+    ty = request.args.get('to_year',   type=int)
+
+    data = get_coverage_data()
+    rows = data['primary']
+    if fy or ty:
+        rows = [r for r in rows
+                if (fy is None or r['year'] >= fy)
+                and (ty is None or r['year'] <= ty)]
+
+    return jsonify({
+        'years': [
+            {
+                'year':     r['year'],
+                'month':    r['month'],
+                'coverage': r['coverage'],
+                'cloud':    r['cloud'],
+                'label':    r['label'],
+            }
+            for r in rows
+        ]
+    })
+
+
 @app.route('/')
 def index():
     # Clear caches on every page load (not just when the watchdog catches
@@ -503,6 +558,7 @@ def index():
 @app.route('/status')
 def status():
     global _new_image_detected
+    check_for_new_images()
     new_image           = _new_image_detected
     _new_image_detected = False
     return jsonify({
@@ -703,6 +759,15 @@ def sealevel_panel1_click_data():
     return jsonify(data)
 
 
+@app.route('/resnet_results')
+def resnet_results():
+    path = os.path.join(os.path.dirname(__file__), 'results', 'resnet_classifications.json')
+    if not os.path.exists(path):
+        return jsonify({'results': [], 'error': 'Run generate_resnet_results.py first'})
+    with open(path) as f:
+        return jsonify({'results': json.load(f)})
+
+
 @app.route('/satellite_image/<path:image_path>')
 def satellite_image(image_path):
     full_path = os.path.join(os.path.dirname(__file__), image_path)
@@ -750,6 +815,10 @@ def ai_insights():
     clean = [r for r in primary if r['label'] == 'CLEAN']
     cy    = [r['year']     for r in clean]
     cc    = [r['coverage'] for r in clean]
+
+    if len(cy) < 1:
+        return jsonify({'error': 'No CLEAN-labeled coverage data in this year range '
+                                  '(the year(s) requested may be CLOUDY/EXCLUDED).'}), 200
 
     import numpy as np
     z  = np.polyfit(cy, cc, 1) if len(cy) >= 2 else [0, 0]
@@ -855,8 +924,7 @@ def main():
         print(f"[startup] Checking for missing years ({START_YEAR}-{END_YEAR})...")
         fetch_all_years(START_YEAR, END_YEAR)
 
-    start_watchdog()
-    app.run(debug=True, host='0.0.0.0', port=8080)
+    app.run(debug=True, host='0.0.0.0', port=8081)
 
 
 if __name__ == '__main__':

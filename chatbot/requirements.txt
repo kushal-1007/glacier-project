@@ -1,6 +1,5 @@
 flask
 python-dotenv
 requests
-pypdf
 sentence-transformers
 chromadb

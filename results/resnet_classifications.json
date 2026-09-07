@@ -1,0 +1,182 @@
+[
+  {
+    "stem": "gangotri_2006_OCT",
+    "location": "gangotri",
+    "year": 2006,
+    "image_path": "images/gangotri_2006_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2006_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9993
+  },
+  {
+    "stem": "gangotri_2007_OCT",
+    "location": "gangotri",
+    "year": 2007,
+    "image_path": "images/gangotri_2007_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2007_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9957
+  },
+  {
+    "stem": "gangotri_2008_OCT",
+    "location": "gangotri",
+    "year": 2008,
+    "image_path": "images/gangotri_2008_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2008_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9999
+  },
+  {
+    "stem": "gangotri_2009_OCT",
+    "location": "gangotri",
+    "year": 2009,
+    "image_path": "images/gangotri_2009_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2009_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9895
+  },
+  {
+    "stem": "gangotri_2010_OCT",
+    "location": "gangotri",
+    "year": 2010,
+    "image_path": "images/gangotri_2010_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2010_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9998
+  },
+  {
+    "stem": "gangotri_2011_OCT",
+    "location": "gangotri",
+    "year": 2011,
+    "image_path": "images/gangotri_2011_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2011_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 1.0
+  },
+  {
+    "stem": "gangotri_2012_OCT",
+    "location": "gangotri",
+    "year": 2012,
+    "image_path": "images/gangotri_2012_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2012_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9989
+  },
+  {
+    "stem": "gangotri_2013_OCT",
+    "location": "gangotri",
+    "year": 2013,
+    "image_path": "images/gangotri_2013_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2013_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9978
+  },
+  {
+    "stem": "gangotri_2014_OCT",
+    "location": "gangotri",
+    "year": 2014,
+    "image_path": "images/gangotri_2014_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2014_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9966
+  },
+  {
+    "stem": "gangotri_2015_OCT",
+    "location": "gangotri",
+    "year": 2015,
+    "image_path": "images/gangotri_2015_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2015_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9998
+  },
+  {
+    "stem": "gangotri_2016_OCT",
+    "location": "gangotri",
+    "year": 2016,
+    "image_path": "images/gangotri_2016_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2016_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9999
+  },
+  {
+    "stem": "gangotri_2017_OCT",
+    "location": "gangotri",
+    "year": 2017,
+    "image_path": "images/gangotri_2017_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2017_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9981
+  },
+  {
+    "stem": "gangotri_2018_OCT",
+    "location": "gangotri",
+    "year": 2018,
+    "image_path": "images/gangotri_2018_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2018_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9991
+  },
+  {
+    "stem": "gangotri_2019_OCT",
+    "location": "gangotri",
+    "year": 2019,
+    "image_path": "images/gangotri_2019_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2019_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9967
+  },
+  {
+    "stem": "gangotri_2020_OCT",
+    "location": "gangotri",
+    "year": 2020,
+    "image_path": "images/gangotri_2020_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2020_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9989
+  },
+  {
+    "stem": "gangotri_2021_OCT",
+    "location": "gangotri",
+    "year": 2021,
+    "image_path": "images/gangotri_2021_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2021_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9999
+  },
+  {
+    "stem": "gangotri_2022_OCT",
+    "location": "gangotri",
+    "year": 2022,
+    "image_path": "images/gangotri_2022_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2022_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9988
+  },
+  {
+    "stem": "gangotri_2023_OCT",
+    "location": "gangotri",
+    "year": 2023,
+    "image_path": "images/gangotri_2023_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2023_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9992
+  },
+  {
+    "stem": "gangotri_2024_OCT",
+    "location": "gangotri",
+    "year": 2024,
+    "image_path": "images/gangotri_2024_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2024_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9999
+  },
+  {
+    "stem": "gangotri_2025_OCT",
+    "location": "gangotri",
+    "year": 2025,
+    "image_path": "images/gangotri_2025_OCT.jpg",
+    "heatmap_path": "results/heatmaps/gangotri_2025_OCT_heatmap.jpg",
+    "predicted_label": "GLACIER",
+    "confidence": 0.9999
+  }
+]

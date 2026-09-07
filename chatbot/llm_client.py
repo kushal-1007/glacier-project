@@ -1,14 +1,7 @@
-"""
-llm_client.py - talks to Groq (primary) or Anthropic (fallback), with
-retry-with-backoff on rate limits, and (Day 3) supports tool calling:
-the LLM can request a Python function be run and see its result before
-giving a final answer.
-
-Groq and Anthropic describe/return tool calls in genuinely different
-JSON shapes. Rather than hide that difference, each provider function
-below does its own conversion, and both feed into one shared,
-provider-agnostic loop: run_agent_loop().
-"""
+"""Talks to Groq (primary) or Anthropic (fallback), with retry-with-backoff
+and tool calling. Groq and Anthropic use different JSON shapes for tool
+calls; each provider function below does its own conversion, feeding into
+one shared loop: run_agent_loop()."""
 
 import json
 import time
@@ -77,7 +70,16 @@ def _call_groq(messages, system_prompt, tools=None):
 def _groq_followup_messages(assistant_result, tool_results):
     """Builds the extra messages needed to continue the conversation after
     tool(s) were run, in Groq/OpenAI's expected shape."""
-    extra = [assistant_result["_raw_assistant_message"]]
+    raw = assistant_result["_raw_assistant_message"]
+    # Only forward the fields the chat API accepts - Groq's gpt-oss models
+    # attach extra fields (e.g. "reasoning") to the raw message, and
+    # echoing those back verbatim causes the API to reject the next
+    # request with "Tool choice is none, but model called a tool".
+    clean_assistant_msg = {"role": raw["role"], "content": raw.get("content")}
+    if raw.get("tool_calls"):
+        clean_assistant_msg["tool_calls"] = raw["tool_calls"]
+
+    extra = [clean_assistant_msg]
     for call, result in tool_results:
         extra.append({
             "role": "tool",
@@ -187,8 +189,7 @@ _PROVIDERS = {
 
 
 def _pick_provider():
-    """Returns (name, provider_dict) for the first configured provider,
-    primary first, same fallback ordering as Day 1."""
+    """Returns (name, provider_dict) for the first configured provider, primary first."""
     ordered = sorted(_PROVIDERS.items(), key=lambda p: p[0] != config.PRIMARY_PROVIDER)
     for name, provider in ordered:
         if provider["key"]():
@@ -197,18 +198,9 @@ def _pick_provider():
                     "ANTHROPIC_API_KEY in your .env file.")
 
 
-# The agent loop - provider-agnostic, this is the ReAct cycle
 def run_agent_loop(messages, system_prompt, tools=None, tool_executor=None):
-    """
-    Runs the reason -> act -> observe cycle:
-      1. Ask the LLM to respond, offering it `tools` it may call.
-      2. If it asks to call one or more tools, run them via `tool_executor`.
-      3. Feed the results back and ask again.
-      4. Repeat until the LLM gives a final text answer, or MAX_TOOL_ITERATIONS
-         is hit (safety valve against an infinite loop).
-
-    Returns {"reply": str, "tools_used": [tool names actually called]}.
-    """
+    """Reason -> act -> observe cycle, capped at MAX_TOOL_ITERATIONS.
+    Returns {"reply": str, "tools_used": [...]}."""
     provider_name, provider = _pick_provider()
     conversation = list(messages)  # copy, so we don't mutate the caller's list
     tools_used = []

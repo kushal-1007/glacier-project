@@ -15,7 +15,7 @@ load_dotenv()
 GROQ_API_KEY      = os.environ.get("GROQ_API_KEY", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 
-GROQ_MODEL      = "llama-3.3-70b-versatile"
+GROQ_MODEL      = "openai/gpt-oss-120b"
 ANTHROPIC_MODEL = "claude-sonnet-4-6"
 
 # Which provider to try first - Groq is free/fast, Anthropic is the fallback
@@ -27,36 +27,32 @@ MAX_RETRIES        = 3
 RETRY_BASE_DELAY_S = 1.5   # doubles each retry: 1.5s, 3s, 6s
 
 # Conversation memory
-MAX_HISTORY_TURNS = 12   # keep last N user+assistant exchanges per session
+MAX_HISTORY_TURNS = 12   # keep last N user+assistant exchanges per session, in order
 
-# RAG / knowledge base
-# retriever.py and setup_knowledge_base.py are the only files that read
-# these - everything else just calls retrieve(query) from retriever.py.
-DOCS_DIR        = os.path.join(os.path.dirname(__file__), "docs")
-CHROMA_DIR      = os.path.join(os.path.dirname(__file__), "chroma_db")
-COLLECTION_NAME = "glacier_docs"
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"   # small + fast, runs fine on CPU
+# Long-term semantic memory (ChromaDB) - persistent, per-session, searchable
+# by meaning rather than just "last N turns".
+CHROMA_DIR             = os.path.join(os.path.dirname(__file__), "chroma_db")
+MEMORY_COLLECTION_NAME = "chat_memory"
+MEMORY_EMBEDDING_MODEL = "all-MiniLM-L6-v2"   # small + fast, runs fine on CPU
+MEMORY_TOP_K           = 3     # older exchanges pulled in per question
+MEMORY_MAX_DISTANCE    = 1.5   # matches farther than this (L2) are dropped as
+                                # irrelevant rather than force-fed to the LLM
 
-CHUNK_SIZE_WORDS    = 200   # words per chunk
-CHUNK_OVERLAP_WORDS = 40    # words shared between consecutive chunks, so a
-                            # fact sitting on a chunk boundary isn't cut in half
-RAG_TOP_K = 4               # chunks retrieved per question
-RAG_MAX_DISTANCE = 1.5      # chunks farther than this (L2) get dropped as
-                            # irrelevant rather than force-fed to the LLM -
-                            # on-topic hits measured ~1.1-1.3, off-topic ~1.7+
-
-# Dashboard connection (Day 3 - function calling)
-# The chatbot calls the DASHBOARD's own routes for live numbers instead of
+# The chatbot calls the dashboard's own routes for live numbers instead of
 # recomputing anything itself - see tools.py.
-DASHBOARD_BASE_URL = "http://localhost:8080"
+DASHBOARD_BASE_URL = "http://localhost:8081"
 
 # Server
 HOST = "0.0.0.0"
-PORT = 5001   # deliberately different from the dashboard's 8080
+PORT = 5001   # deliberately different from the dashboard's 8081
 
 SYSTEM_PROMPT = (
     "You are an assistant for a glacier melt prediction and climate impact "
-    "dashboard. You can chat normally, and you can answer questions using "
-    "excerpts from the project's own documentation when they're provided to "
-    "you below. Be helpful, concise, and honest about what you don't know."
+    "dashboard. You have tools that fetch REAL, live data computed by the "
+    "project's own pipeline - per-year glacier coverage, ocean temperature, "
+    "sea level, correlations, melt-year projections, and ResNet18 image "
+    "classification results with confidence scores. Always use a tool to "
+    "get actual numbers rather than guessing. Be helpful, concise, and "
+    "honest about what you don't know - if a tool can't answer something, "
+    "say so rather than inventing a plausible-sounding fact."
 )
